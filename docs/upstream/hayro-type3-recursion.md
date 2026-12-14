@@ -1,6 +1,8 @@
 # hayro: a recursive Type 3 glyph hangs the renderer
 
-**Status:** found 2026-12-14 by fuzzing papyr-core; not yet reported upstream.
+**Status:** found 2026-12-14 by fuzzing papyr-core; not yet reported upstream
+(waiting for the owner's go-ahead). The diagrams and charts are in a private
+report artifact; the numbers below are the same.
 
 ## What happens
 
@@ -23,14 +25,43 @@ page-resources fallback in `font/type3.rs` (`render_glyph`).
 A profile of the hang is all `render_glyph` → `interpret` → `show_glyph_run`
 → `render_glyph`.
 
+## How fast it grows
+
+hayro built with the depth limit lowered, one render of page 1 at scale 1 on
+an Apple M4:
+
+| Depth limit | Hand-made file (2 per glyph) | Fuzzed file (about 19 per glyph) |
+|---|---|---|
+| 1 | | 2.05 ms |
+| 2 | | 13.6 ms |
+| 3 | | 191 ms |
+| 4 | | 3.9 s |
+| 5 | | 74.8 s |
+| 8 | 2.86 ms | |
+| 12 | 22.3 ms | |
+| 16 | 268 ms | |
+| 20 | 4.1 s | |
+| 22 | 15.9 s | |
+| 50 (real) | about 135 years, extrapolated | about 10^59 s, extrapolated |
+
 ## What would fix it
 
-Either of these, ideally both:
-
-- Treat a Type 3 glyph that selects its own font as pdf.js does: skip the
-  nested text (pdf.js warns that the font references itself).
-- Bound the total work, not only the depth: a budget of glyphs or operators
-  per page, after which the rest of the page is skipped.
+1. **pdf.js's guard.** pdf.js keeps the set of Type 3 fonts it is inside
+   (`type3FontRefs`) and returns an empty error font when a lookup lands on
+   one. [`hayro-type3-recursion.diff`](hayro-type3-recursion.diff) ports this
+   to hayro-interpret 0.10.0 in about 20 lines: each Type 3 glyph carries the
+   chain of Type 3 fonts it is drawn inside and draws nothing if its own font
+   is already there. With it the hand-made file renders in 1.39 ms, the fuzzed
+   one in 1.07 ms, and page 1 of all 514 corpus files that hayro opens is
+   pixel-identical to stock hayro (at least 13 of them use Type 3 fonts). The
+   prototype identifies a font by its address in hayro's font cache; a real
+   fix should use the object reference, as pdf.js does.
+2. **A limit on total work per page.** The guard does not catch a chain of
+   different fonts. A file with 22 distinct Type 3 fonts, each glyph drawing
+   two glyphs of the next, still asks for 2^22 glyphs: patched hayro takes
+   12.5 s, PDFium 4.7 s, and pdf.js did not finish in 120 s. With 50 fonts
+   every engine would hang, so the general fix is a budget of glyph programs
+   or operators per page, after which the rest of the page is skipped.
 
 ## In papyr meanwhile
 
@@ -47,9 +78,15 @@ ignored until hayro is fixed.
 > Type 3 font with no `/Resources` whose glyph `a` shows `(aa)` with `/F1`;
 > the page's resources map `/F1` to the same font. Each glyph draws two more,
 > and since `MAX_NESTED_INTERPRETATION_DEPTH` bounds only the depth, that is
-> about 2^50 glyphs. pdf.js and PDFium render it in well under a second. When
-> the font has its own `/Resources` pointing at itself, hayro is fine.
+> about 2^51 glyph programs. With the limit lowered the time doubles per level
+> (15.9 s at depth 22). pdf.js and PDFium render the file in well under a
+> second. Found by fuzzing.
 >
-> Found by fuzzing. A fix could skip glyph procedures that select their own
-> font, as pdf.js does, or cap total glyphs or operators per page. Happy to
-> send a pull request if either direction suits you.
+> pdf.js avoids it by refusing a Type 3 font it is already inside
+> (`type3FontRefs`). A ~20-line port of that to hayro-interpret renders the
+> file in about 1 ms and leaves our corpus renders pixel-identical; happy to
+> send it as a pull request, keyed on object references.
+>
+> That guard does not cover a chain of distinct Type 3 fonts (22 chained fonts
+> take 12.5 s in hayro, 4.7 s in PDFium, and over 120 s in pdf.js), so a cap
+> on total work per page may be worth discussing too.
