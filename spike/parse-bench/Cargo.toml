@@ -1,0 +1,8 @@
+[package]
+name = "parse-bench"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lopdf = "0.48.0"
+pdf = "0.10.0"

@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["spike/hayro-bench", "spike/parse-bench", "spike/hayro-wasm"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+debug = false
+
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+panic = "abort"

@@ -1,0 +1,9 @@
+/target
+/corpus/*
+!/corpus/README.md
+/results/renders
+/results/size
+/results/*.jsonl
+/results/compare.log
+node_modules/
+.DS_Store

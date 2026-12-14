@@ -1,0 +1,11 @@
+{
+  "name": "papyr-spike-ref-js",
+  "private": true,
+  "type": "module",
+  "description": "Reference renderers for the papyr spike: pdf.js and PDFium (wasm), run under Node",
+  "dependencies": {
+    "@embedpdf/pdfium": "2.15.1",
+    "@napi-rs/canvas": "1.2.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}
