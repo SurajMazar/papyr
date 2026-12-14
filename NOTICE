@@ -1,0 +1,17 @@
+papyr
+Copyright the papyr contributors. Licensed under MIT OR Apache-2.0, except
+as noted below.
+
+This product includes software ported from PDF.js
+(https://github.com/mozilla/pdf.js), Copyright Mozilla Foundation, licensed
+under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). These parts are distributed
+under the Apache License 2.0 only:
+
+- crates/papyr-core/src/text.rs: the grouping of glyphs into text items, from
+  PDF.js's getTextContent (src/core/evaluator.js).
+- crates/papyr-core/src/bidi.rs and bidi_table.rs: the bidi reordering and its
+  character tables (src/core/bidi.js).
+- crates/papyr-core/src/normalize_table.rs: the set of characters PDF.js
+  normalises (src/shared/util.js, normalizeUnicode).
+- crates/papyr-core/tests/fixtures/bidi-cases.tsv: output of PDF.js's bidi().

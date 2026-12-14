@@ -4,7 +4,7 @@ Each file runs in its own process with a timeout, so a crash or a hang counts
 against that engine on that file and nothing else. Output: one JSON line per
 file in results/<engine>.jsonl, and page renders in results/renders/.
 
-usage: python3 -I scripts/run_spike.py [--engines pdfjs,pdfium,hayro,hayrowasm,parse,papyr] [--jobs 8]
+usage: python3 -I scripts/run_spike.py [--engines pdfjs,pdfium,hayro,hayrowasm,parse,papyr,pdfjstext,papyrtext] [--jobs 8]
 """
 import argparse, json, re, subprocess, time
 from concurrent.futures import ThreadPoolExecutor
@@ -20,6 +20,8 @@ ENGINES = {
     "hayro": lambda f, o: [str(ROOT / "target/release/hayro-bench"), f, o, MAX_PAGES],
     "hayrowasm": lambda f, o: ["node", str(REF / "hayro-wasm.mjs"), f, o, MAX_PAGES],
     "parse": lambda f, o: [str(ROOT / "target/release/parse-bench"), f],
+    "pdfjstext": lambda f, o: ["node", str(REF / "pdfjs-text.mjs"), f, o, MAX_PAGES],
+    "papyrtext": lambda f, o: [str(ROOT / "target/release/papyr"), "text-bench", f, o, MAX_PAGES],
     "papyr": lambda f, o: [str(ROOT / "target/release/papyr"), "bench", f, o, MAX_PAGES],
 }
 

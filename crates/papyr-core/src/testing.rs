@@ -34,7 +34,34 @@ fn pdf_with(pages: &[(f32, f32)], extra: impl Fn(usize) -> Option<String>) -> Ve
         stream.extend_from_slice(b"\nendstream");
         objects.push(stream);
     }
+    assemble(&objects)
+}
 
+/// A one-page PDF (200 x 100 pt) whose content stream is `content`, with two
+/// fonts in its resources: `/F1` is Helvetica (WinAnsi), and `/F2` is
+/// Times-Roman with code 32 remapped to `.notdef`, so its spaces have no
+/// Unicode.
+pub fn text_pdf(content: &str) -> Vec<u8> {
+    let mut stream = format!("<< /Length {} >>\nstream\n", content.len()).into_bytes();
+    stream.extend_from_slice(content.as_bytes());
+    stream.extend_from_slice(b"\nendstream");
+    assemble(&[
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R \
+           /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>"
+            .to_vec(),
+        stream,
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+            .to_vec(),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman \
+           /Encoding << /Type /Encoding /Differences [32 /.notdef] >> >>"
+            .to_vec(),
+    ])
+}
+
+/// Numbers `objects` from 1 and writes them out with an index and trailer.
+fn assemble(objects: &[Vec<u8>]) -> Vec<u8> {
     let mut out = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n".to_vec();
     let mut offsets = Vec::new();
     for (i, body) in objects.iter().enumerate() {

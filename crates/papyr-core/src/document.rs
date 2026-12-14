@@ -2,7 +2,10 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use hayro::hayro_interpret::InterpreterSettings;
+use hayro::hayro_interpret::kurbo::{Affine, Rect};
+use hayro::hayro_interpret::{
+    Context, InterpreterCache, InterpreterSettings, RenderContent, interpret_page,
+};
 use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Rotation;
 use hayro::vello_cpu::color::AlphaColor;
@@ -10,6 +13,7 @@ use hayro::vello_cpu::peniko::ImageAlphaType;
 use hayro::{PixmapSettings, RenderCache, RenderSettings};
 
 use crate::error::{Error, Limit, Result};
+use crate::text::{Builder, Collector, TextContent};
 
 type Cache<'a> = RenderCache<'a>;
 
@@ -253,6 +257,34 @@ impl Document {
                 Err(Error::Internal(panic_message(&payload)))
             }
         }
+    }
+
+    /// Extracts the text of the page at `index` (0-based), grouped into
+    /// items as PDF.js's `getTextContent` groups them.
+    ///
+    /// Annotations are left out, as PDF.js leaves them out. Text in a font
+    /// that is neither embedded nor available is lost: without the `embed`
+    /// feature that includes the standard 14 fonts, unless the host supplies
+    /// them. If the engine panics, this returns [`Error::Internal`] and the
+    /// document stays usable.
+    pub fn text(&self, index: usize) -> Result<TextContent> {
+        self.check_index(index)?;
+        let pdf = self.engine().borrow_owner();
+        catch_unwind(AssertUnwindSafe(|| {
+            let page = &pdf.pages()[index];
+            let settings = InterpreterSettings {
+                render_content: RenderContent::PAGE,
+                ..Default::default()
+            };
+            let cache = InterpreterCache::new();
+            let view = page.intersected_crop_box();
+            let view = Rect::new(view.x0, view.y0, view.x1, view.y1);
+            let mut context = Context::new(Affine::IDENTITY, view, &cache, pdf.xref(), settings);
+            let mut collector = Collector::default();
+            interpret_page(page, &mut context, &mut collector);
+            Builder::new(view).build(collector)
+        }))
+        .map_err(|p| Error::Internal(panic_message(&p)))
     }
 
     fn check_index(&self, index: usize) -> Result<()> {

@@ -1,4 +1,4 @@
-use papyr_core::testing::{minimal_pdf, rotated_pdf};
+use papyr_core::testing::{self, minimal_pdf, rotated_pdf};
 use papyr_core::{CancelToken, Document, Error, Limit, Limits, OpenOptions, RenderOptions};
 
 fn open(bytes: Vec<u8>) -> Document {
@@ -258,4 +258,103 @@ fn type3_glyph_recursing_through_page_resources_finishes() {
     let started = std::time::Instant::now();
     assert!(doc.render(0, &scale(1.0)).is_ok());
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
+
+// Text extraction. Expected values follow what PDF.js's getTextContent
+// returns for the same content. The test PDFs use standard fonts, which only
+// the `embed` feature provides.
+
+#[cfg(feature = "embed")]
+fn text_of(content: &str) -> papyr_core::TextContent {
+    open(testing::text_pdf(content)).text(0).unwrap()
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn text_item_has_pdfjs_geometry() {
+    let t = text_of("BT /F1 12 Tf 10 50 Td (Hello) Tj ET");
+    assert_eq!(t.items.len(), 1);
+    let item = &t.items[0];
+    assert_eq!(item.text, "Hello");
+    assert_eq!(item.direction, papyr_core::Direction::Ltr);
+    let want = [12.0, 0.0, 0.0, 12.0, 10.0, 50.0];
+    for (got, want) in item.transform.iter().zip(want) {
+        assert!((got - want).abs() < 1e-3, "transform {:?}", item.transform);
+    }
+    assert!((item.height - 12.0).abs() < 1e-3);
+    // Helvetica: H 722 + e 556 + l 222 + l 222 + o 556 = 2278 units.
+    assert!(
+        (item.width - 2.278 * 12.0).abs() < 1e-2,
+        "width {}",
+        item.width
+    );
+    assert!(!item.has_eol);
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn a_new_line_ends_the_item_before_it() {
+    let t = text_of("BT /F1 12 Tf 10 70 Td (one) Tj 0 -14 Td (two) Tj ET");
+    let parts: Vec<_> = t
+        .items
+        .iter()
+        .map(|i| (i.text.as_str(), i.has_eol))
+        .collect();
+    assert_eq!(parts, [("one", true), ("two", false)]);
+    assert_eq!(t.to_plain(), "one\ntwo");
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn gaps_become_spaces_by_size() {
+    // A kern under 0.102 em joins; 0.3 em is a space inside the item; 2 em
+    // is a separate " " item.
+    let t = text_of("BT /F1 10 Tf 10 50 Td [(ab) -50 (cd) -300 (ef) -2000 (gh)] TJ ET");
+    let texts: Vec<_> = t.items.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(texts, ["abcd ef", " ", "gh"]);
+    assert_eq!(t.items[1].height, 0.0);
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn space_without_unicode_still_separates_words() {
+    let t = text_of("BT /F2 10 Tf 10 50 Td (Words that count) Tj ET");
+    assert_eq!(t.to_plain(), "Words that count");
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn fill_and_stroke_text_is_extracted_once() {
+    let t = text_of("BT /F1 12 Tf 2 Tr 10 50 Td (Twice) Tj ET");
+    assert_eq!(t.to_plain(), "Twice");
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn invisible_text_is_extracted() {
+    // Render mode 3 is how OCR layers hide their text.
+    let t = text_of("BT /F1 12 Tf 3 Tr 10 50 Td (Hidden) Tj ET");
+    assert_eq!(t.to_plain(), "Hidden");
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn text_outside_the_page_is_dropped() {
+    let t = text_of("BT /F1 12 Tf 10 50 Td (In) Tj 500 0 Td (Out) Tj ET");
+    assert_eq!(t.to_plain().trim(), "In");
+}
+
+#[test]
+#[cfg(feature = "embed")]
+fn a_font_change_starts_a_new_item() {
+    let t = text_of("BT /F1 12 Tf 10 50 Td (Big) Tj /F1 8 Tf (small) Tj ET");
+    let texts: Vec<_> = t.items.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(texts, ["Big", "small"]);
+}
+
+#[test]
+fn page_without_text_has_no_items() {
+    let doc = open(testing::minimal_pdf(&[(100.0, 100.0)]));
+    assert!(doc.text(0).unwrap().items.is_empty());
+    assert!(matches!(doc.text(1), Err(Error::PageOutOfRange { .. })));
 }

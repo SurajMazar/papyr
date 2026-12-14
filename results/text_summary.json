@@ -1,0 +1,220 @@
+{
+ "pages_missing": 3,
+ "all": {
+  "pages": 444,
+  "chars_total": 180969,
+  "exact": 374,
+  "chars": 0.9188,
+  "words": 0.915,
+  "lines": 0.9063
+ },
+ "opened": {
+  "pages": 441,
+  "chars_total": 168097,
+  "exact": 374,
+  "chars": 0.9891,
+  "words": 0.9851,
+  "lines": 0.9757
+ },
+ "by_set": {
+  "broken": {
+   "pages": 25,
+   "chars_total": 14556,
+   "exact": 23,
+   "chars": 0.9999,
+   "words": 0.9991,
+   "lines": 0.9949
+  },
+  "pdfjs": {
+   "pages": 203,
+   "chars_total": 123853,
+   "exact": 159,
+   "chars": 0.8815,
+   "words": 0.8782,
+   "lines": 0.8695
+  },
+  "pypdf": {
+   "pages": 56,
+   "chars_total": 36789,
+   "exact": 49,
+   "chars": 0.9995,
+   "words": 0.9982,
+   "lines": 0.9955
+  },
+  "qpdf": {
+   "pages": 160,
+   "chars_total": 5771,
+   "exact": 143,
+   "chars": 0.9997,
+   "words": 0.9631,
+   "lines": 0.9029
+  }
+ },
+ "worst": [
+  {
+   "id": "pdfjs/Brotli-Prototype-FileA",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 3192,
+   "opened": false,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/Brotli-Prototype-FileA",
+   "set": "pdfjs",
+   "page": 2,
+   "n": 2478,
+   "opened": false,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/Brotli-Prototype-FileA",
+   "set": "pdfjs",
+   "page": 3,
+   "n": 7202,
+   "opened": false,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/ContentStreamNoCycleType3insideType3",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 2,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/PDFJS-7562-reduced",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 5,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/SimFang-variant",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 12,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/bug1011159",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 4,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/bug1151216",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 29,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/bug911034",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 46,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/cff_bluescale_small_zones",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 7,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/complex_ttf_font",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 467,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/issue11242_reduced",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 15,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/issue11922_reduced",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 10,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/issue15977_reduced",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 12,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  },
+  {
+   "id": "pdfjs/issue4722",
+   "set": "pdfjs",
+   "page": 1,
+   "n": 11,
+   "opened": true,
+   "chars": 0.0,
+   "words": 0.0,
+   "lines": 0.0,
+   "exact": false
+  }
+ ]
+}

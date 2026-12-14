@@ -27,11 +27,14 @@
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
+mod bidi;
 mod document;
 mod error;
+mod text;
 
 pub use document::{Bitmap, CancelToken, Document, Limits, OpenOptions, PageInfo, RenderOptions};
 pub use error::{Error, Limit, Result};
+pub use text::{Direction, TextContent, TextItem};
 
 #[doc(hidden)]
 pub mod testing;

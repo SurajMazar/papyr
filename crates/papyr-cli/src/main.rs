@@ -3,24 +3,30 @@
 //! ```text
 //! papyr info <file.pdf> [--password <pw>]
 //! papyr render <file.pdf> [--pages 1,3-5|all] [--scale 2] [--out <dir>] [--password <pw>]
+//! papyr text <file.pdf> [--pages 1,3-5|all] [--password <pw>]
 //! papyr bench <file.pdf> <out-dir> <max-pages>
+//! papyr text-bench <file.pdf> <out-dir> <max-pages>
 //! ```
 //!
-//! `bench` prints one JSON line in the spike's format (see scripts/run_spike.py),
-//! so the corpus can be run through papyr's own API.
+//! `bench` and `text-bench` print one JSON line in the spike's format (see
+//! scripts/run_spike.py), so the corpus can be run through papyr's own API.
+//! `text-bench` also writes `<out-dir>/text.json` in the shape of
+//! spike/ref-js/pdfjs-text.mjs.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use papyr_core::{Bitmap, Document, OpenOptions, RenderOptions};
+use papyr_core::{Bitmap, Direction, Document, OpenOptions, RenderOptions};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("info") => info(&args[1..]),
         Some("render") => render(&args[1..]),
+        Some("text") => text(&args[1..]),
         Some("bench") => bench(&args[1..]),
+        Some("text-bench") => text_bench(&args[1..]),
         _ => Err(USAGE.to_string()),
     };
     match result {
@@ -35,7 +41,9 @@ fn main() -> ExitCode {
 const USAGE: &str = "usage:
   papyr info <file.pdf> [--password <pw>]
   papyr render <file.pdf> [--pages 1,3-5|all] [--scale 2] [--out <dir>] [--password <pw>]
-  papyr bench <file.pdf> <out-dir> <max-pages>";
+  papyr text <file.pdf> [--pages 1,3-5|all] [--password <pw>]
+  papyr bench <file.pdf> <out-dir> <max-pages>
+  papyr text-bench <file.pdf> <out-dir> <max-pages>";
 
 struct Args {
     file: PathBuf,
@@ -119,6 +127,20 @@ fn render(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
+fn text(args: &[String]) -> Result<(), String> {
+    let a = parse(args)?;
+    let doc = open(&a.file, a.get("password"))?;
+    let pages = page_list(a.get("pages").unwrap_or("all"), doc.page_count())?;
+    for n in pages {
+        let content = doc.text(n - 1).map_err(|e| format!("page {n}: {e}"))?;
+        if doc.page_count() > 1 {
+            println!("--- page {n} ---");
+        }
+        println!("{}", content.to_plain());
+    }
+    Ok(())
+}
+
 /// Parses `1,3-5` or `all` into 1-based page numbers.
 fn page_list(spec: &str, count: usize) -> Result<Vec<usize>, String> {
     if spec == "all" {
@@ -191,6 +213,113 @@ fn bench(args: &[String]) -> Result<(), String> {
         rendered.join(",")
     );
     Ok(())
+}
+
+fn text_bench(args: &[String]) -> Result<(), String> {
+    let [file, out, max] = args else {
+        return Err(USAGE.into());
+    };
+    let max: usize = max.parse().map_err(|_| "max-pages must be a number")?;
+    let bytes = std::fs::read(file).map_err(|e| e.to_string())?;
+
+    let t = Instant::now();
+    let doc = match Document::open(bytes, &OpenOptions::default()) {
+        Ok(doc) => doc,
+        Err(e) => {
+            println!(
+                r#"{{"ok":false,"error":{}}}"#,
+                json_str(&format!("open: {e}"))
+            );
+            return Ok(());
+        }
+    };
+    let open_ms = t.elapsed().as_secs_f64() * 1e3;
+
+    let (mut pages, mut done) = (Vec::new(), Vec::new());
+    for i in 0..doc.page_count().min(max) {
+        let t = Instant::now();
+        match doc.text(i) {
+            Ok(content) => {
+                let ms = t.elapsed().as_secs_f64() * 1e3;
+                let items: Vec<String> = content
+                    .items
+                    .iter()
+                    .map(|it| {
+                        let dir = match it.direction {
+                            Direction::Ltr => "ltr",
+                            Direction::Rtl => "rtl",
+                            Direction::Ttb => "ttb",
+                        };
+                        let t: Vec<String> = it.transform.iter().map(|v| num(*v)).collect();
+                        format!(
+                            r#"{{"str":{},"dir":"{dir}","w":{},"h":{},"t":[{}],"eol":{}}}"#,
+                            json_str(&it.text),
+                            num(it.width),
+                            num(it.height),
+                            t.join(","),
+                            it.has_eol
+                        )
+                    })
+                    .collect();
+                pages.push(format!(
+                    r#"{{"page":{},"items":[{}]}}"#,
+                    i + 1,
+                    items.join(",")
+                ));
+                done.push(format!(
+                    r#"{{"page":{},"ms":{ms:.2},"items":{}}}"#,
+                    i + 1,
+                    content.items.len()
+                ));
+            }
+            Err(e) => {
+                let ms = t.elapsed().as_secs_f64() * 1e3;
+                done.push(format!(
+                    r#"{{"page":{},"ms":{ms:.2},"error":{}}}"#,
+                    i + 1,
+                    json_str(&e.to_string())
+                ));
+            }
+        }
+    }
+    let path = Path::new(out).join("text.json");
+    std::fs::write(&path, format!(r#"{{"pages":[{}]}}"#, pages.join(",")))
+        .map_err(|e| e.to_string())?;
+    println!(
+        r#"{{"ok":true,"pages":{},"open_ms":{open_ms:.2},"rendered":[{}]}}"#,
+        doc.page_count(),
+        done.join(",")
+    );
+    Ok(())
+}
+
+/// A JSON number rounded to two decimals, as the pdf.js dump rounds.
+fn num(v: f32) -> String {
+    let r = (v as f64 * 100.0).round() / 100.0;
+    if r.is_finite() {
+        format!("{r}")
+    } else {
+        "0".into()
+    }
+}
+
+/// A JSON string literal.
+fn json_str(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn write_png(path: &Path, bitmap: &Bitmap) -> Result<(), String> {

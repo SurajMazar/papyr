@@ -6,6 +6,7 @@ Two targets, both of which must never panic on any input:
 |---|---|
 | `open` | `Document::open`, then every page's size |
 | `render` | `Document::open`, then renders the first two pages at half scale |
+| `text` | `Document::open`, then extracts the text of the first two pages |
 
 papyr-core catches engine panics so an app keeps running, but libFuzzer's panic
 hook aborts first, so a panic anywhere in hayro still shows up here as a crash.
