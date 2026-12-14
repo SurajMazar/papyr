@@ -1,0 +1,247 @@
+use papyr_core::testing::{minimal_pdf, rotated_pdf};
+use papyr_core::{CancelToken, Document, Error, Limit, Limits, OpenOptions, RenderOptions};
+
+fn open(bytes: Vec<u8>) -> Document {
+    Document::open(bytes, &OpenOptions::default()).expect("opens")
+}
+
+fn fixture(name: &str) -> Vec<u8> {
+    std::fs::read(format!(
+        "{}/tests/fixtures/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
+}
+
+fn scale(s: f32) -> RenderOptions {
+    RenderOptions {
+        scale: s,
+        ..Default::default()
+    }
+}
+
+/// RGBA of the pixel at (x, y), counted from the top-left.
+fn pixel(b: &papyr_core::Bitmap, x: u32, y: u32) -> [u8; 4] {
+    let i = ((y * b.width + x) * 4) as usize;
+    b.data[i..i + 4].try_into().unwrap()
+}
+
+#[test]
+fn reads_page_count_and_sizes() {
+    let doc = open(minimal_pdf(&[(612.0, 792.0), (200.0, 100.0)]));
+    assert_eq!(doc.page_count(), 2);
+    let p = doc.page(1).unwrap();
+    assert_eq!((p.width, p.height, p.rotation), (200.0, 100.0, 0));
+}
+
+#[test]
+fn renders_at_scale_with_the_page_drawn_the_right_way_up() {
+    let mut doc = open(minimal_pdf(&[(200.0, 200.0)]));
+    let b = doc.render(0, &scale(1.0)).unwrap();
+    assert_eq!((b.width, b.height), (200, 200));
+    assert_eq!(b.data.len(), 200 * 200 * 4);
+    // The square spans x 10..60 and y 10..60 from the bottom-left, so
+    // y 140..190 from the top.
+    assert_eq!(pixel(&b, 35, 165), [0, 0, 0, 255]);
+    assert_eq!(pixel(&b, 35, 35), [255, 255, 255, 255]);
+
+    let b2 = doc.render(0, &scale(2.0)).unwrap();
+    assert_eq!((b2.width, b2.height), (400, 400));
+    assert_eq!(pixel(&b2, 70, 330), [0, 0, 0, 255]);
+}
+
+#[test]
+fn fractional_sizes_round_down() {
+    let mut doc = open(minimal_pdf(&[(100.6, 50.4)]));
+    let b = doc.render(0, &scale(1.0)).unwrap();
+    assert_eq!((b.width, b.height), (100, 50));
+}
+
+#[test]
+fn rotation_swaps_width_and_height() {
+    let mut doc = open(rotated_pdf(&[(300.0, 100.0)], 90));
+    let p = doc.page(0).unwrap();
+    assert_eq!((p.width, p.height, p.rotation), (100.0, 300.0, 90));
+    let b = doc.render(0, &scale(1.0)).unwrap();
+    assert_eq!((b.width, b.height), (100, 300));
+}
+
+#[test]
+fn rendering_again_gives_the_same_pixels() {
+    let mut doc = open(minimal_pdf(&[(200.0, 200.0), (200.0, 200.0)]));
+    let first = doc.render(0, &scale(1.0)).unwrap();
+    doc.render(1, &scale(1.0)).unwrap();
+    assert_eq!(doc.render(0, &scale(1.0)).unwrap(), first);
+}
+
+#[test]
+fn transparent_background_stays_transparent() {
+    let mut doc = open(minimal_pdf(&[(100.0, 100.0)]));
+    let options = RenderOptions {
+        background: [0, 0, 0, 0],
+        ..scale(1.0)
+    };
+    let b = doc.render(0, &options).unwrap();
+    assert_eq!(pixel(&b, 90, 10)[3], 0);
+    assert_eq!(pixel(&b, 35, 65), [0, 0, 0, 255]);
+}
+
+#[test]
+fn page_out_of_range() {
+    let mut doc = open(minimal_pdf(&[(100.0, 100.0)]));
+    assert_eq!(
+        doc.page(1),
+        Err(Error::PageOutOfRange { index: 1, count: 1 })
+    );
+    assert_eq!(
+        doc.render(5, &scale(1.0)),
+        Err(Error::PageOutOfRange { index: 5, count: 1 })
+    );
+}
+
+#[test]
+fn rejects_bytes_that_are_not_a_pdf() {
+    for bytes in [Vec::new(), b"hello".to_vec(), vec![0u8; 4096]] {
+        assert_eq!(
+            Document::open(bytes, &OpenOptions::default()).err(),
+            Some(Error::Invalid)
+        );
+    }
+}
+
+#[test]
+fn recovers_from_a_wrong_startxref() {
+    let mut bytes = minimal_pdf(&[(100.0, 100.0)]);
+    let at = bytes.windows(9).rposition(|w| w == b"startxref").unwrap() + 10;
+    let end = at
+        + bytes[at..]
+            .iter()
+            .position(|b| !b.is_ascii_digit())
+            .unwrap();
+    bytes[at..end].fill(b'9');
+    let mut doc = open(bytes);
+    assert_eq!(doc.page_count(), 1);
+    assert!(doc.render(0, &scale(1.0)).is_ok());
+}
+
+#[test]
+fn recovers_when_the_index_and_trailer_are_cut_off() {
+    let bytes = minimal_pdf(&[(100.0, 100.0), (100.0, 100.0)]);
+    let xref = bytes.windows(4).rposition(|w| w == b"xref").unwrap();
+    let doc = open(bytes[..xref].to_vec());
+    assert_eq!(doc.page_count(), 2);
+}
+
+#[test]
+fn file_size_limit() {
+    let bytes = minimal_pdf(&[(100.0, 100.0)]);
+    let len = bytes.len() as u64;
+    let options = OpenOptions {
+        limits: Limits {
+            max_file_bytes: 100,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    assert_eq!(
+        Document::open(bytes, &options).err(),
+        Some(Error::LimitExceeded {
+            what: Limit::FileBytes,
+            limit: 100,
+            actual: len
+        })
+    );
+}
+
+#[test]
+fn render_pixel_and_scale_limits() {
+    let limits = Limits {
+        max_render_pixels: 50_000,
+        max_scale: 4.0,
+        ..Default::default()
+    };
+    let options = OpenOptions {
+        limits,
+        ..Default::default()
+    };
+    let mut doc = Document::open(minimal_pdf(&[(200.0, 200.0)]), &options).unwrap();
+    assert!(doc.render(0, &scale(1.0)).is_ok()); // 40,000 pixels
+    assert_eq!(
+        doc.render(0, &scale(2.0)),
+        Err(Error::LimitExceeded {
+            what: Limit::RenderPixels,
+            limit: 50_000,
+            actual: 160_000
+        })
+    );
+    assert!(matches!(
+        doc.render(0, &scale(8.0)),
+        Err(Error::LimitExceeded {
+            what: Limit::Scale,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn rejects_scales_that_are_not_positive_numbers() {
+    let mut doc = open(minimal_pdf(&[(100.0, 100.0)]));
+    for s in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+        assert!(
+            matches!(doc.render(0, &scale(s)), Err(Error::InvalidScale(_))),
+            "scale {s}"
+        );
+    }
+}
+
+#[test]
+fn cancel_stops_a_render_that_has_not_started() {
+    let mut doc = open(minimal_pdf(&[(100.0, 100.0)]));
+    let token = CancelToken::new();
+    let options = RenderOptions {
+        cancel: Some(token.clone()),
+        ..scale(1.0)
+    };
+    assert!(doc.render(0, &options).is_ok());
+    token.cancel();
+    assert_eq!(doc.render(0, &options), Err(Error::Cancelled));
+}
+
+#[test]
+fn encrypted_with_a_user_password() {
+    let bytes = fixture("aes256-user-papyr.pdf");
+    assert_eq!(
+        Document::open(bytes.clone(), &OpenOptions::default()).err(),
+        Some(Error::PasswordRequired)
+    );
+    let wrong = OpenOptions {
+        password: Some("nope".into()),
+        ..Default::default()
+    };
+    assert_eq!(
+        Document::open(bytes.clone(), &wrong).err(),
+        Some(Error::WrongPassword)
+    );
+    let right = OpenOptions {
+        password: Some("papyr".into()),
+        ..Default::default()
+    };
+    let mut doc = Document::open(bytes, &right).unwrap();
+    let b = doc.render(0, &scale(1.0)).unwrap();
+    assert_eq!(pixel(&b, 35, 165), [0, 0, 0, 255]);
+}
+
+#[test]
+fn encrypted_without_a_user_password_opens_directly() {
+    let mut doc = open(fixture("rc4-128-no-user-password.pdf"));
+    let b = doc.render(0, &scale(1.0)).unwrap();
+    assert_eq!(pixel(&b, 35, 165), [0, 0, 0, 255]);
+}
+
+#[test]
+fn documents_are_independent() {
+    let mut a = open(minimal_pdf(&[(100.0, 100.0)]));
+    let mut b = open(minimal_pdf(&[(300.0, 50.0)]));
+    assert_eq!(a.render(0, &scale(1.0)).unwrap().width, 100);
+    assert_eq!(b.render(0, &scale(1.0)).unwrap().width, 300);
+}

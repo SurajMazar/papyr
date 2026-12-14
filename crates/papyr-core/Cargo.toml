@@ -1,0 +1,17 @@
+[package]
+name = "papyr-core"
+description = "Open PDFs, read page sizes and render pages, over hayro, with typed errors and limits"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SurajMazar/papyr"
+rust-version = "1.92"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+hayro = { version = "0.10.0", default-features = false }
+self_cell = "1.3.0"
+
+[features]
+default = ["embed"]
+# Builds the standard 14 fonts and the predefined CJK CMaps into the binary.
+embed = ["hayro/embed-fonts", "hayro/embed-cmaps"]

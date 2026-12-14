@@ -1,0 +1,24 @@
+{
+ "files": 540,
+ "status_differs": [],
+ "pages_differ": [],
+ "pixels_compared": 1044201513,
+ "pages_compared": 657,
+ "pixel_differs": [],
+ "hayro_timing_ms": {
+  "open_p50": 0.05,
+  "first_page_p50": 1.98,
+  "first_page_p90": 10.65,
+  "later_pages_p50": 0.87,
+  "opened": 514,
+  "crash_or_timeout": 0
+ },
+ "papyr_timing_ms": {
+  "open_p50": 0.06,
+  "first_page_p50": 2.09,
+  "first_page_p90": 10.92,
+  "later_pages_p50": 0.84,
+  "opened": 514,
+  "crash_or_timeout": 0
+ }
+}

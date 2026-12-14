@@ -17,7 +17,9 @@ fn main() {
 
     let t = Instant::now();
     let rs = catch_unwind(move || {
-        pdf::file::FileOptions::cached().load(bytes).map(|f| f.num_pages() as usize)
+        pdf::file::FileOptions::cached()
+            .load(bytes)
+            .map(|f| f.num_pages() as usize)
     });
     let rs_ms = t.elapsed().as_secs_f64() * 1e3;
 

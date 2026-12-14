@@ -6,11 +6,53 @@ use: open a file, count pages, render a page, read its text. It is
 memory-safe, it draws pages off the main thread, and it never loads fonts into
 the browser.
 
-**Status: phase 0, a spike.** There is no library yet. The spike measured
-whether to write the engine, wrap PDFium, or build on
-[hayro](https://github.com/LaurenzV/hayro); the answer is hayro, with the
-numbers in [ADR-0001](docs/adr/0001-build-on-hayro.md). The rest of the road is
-in [docs/plan.md](docs/plan.md).
+**Status: phase 1, the core crate.** `papyr-core` opens a PDF, reads page
+sizes and renders pages to RGBA, over
+[hayro](https://github.com/LaurenzV/hayro) ([ADR-0001](docs/adr/0001-build-on-hayro.md)
+says why). There is no browser package yet. The rest of the road is in
+[docs/plan.md](docs/plan.md).
+
+## Using papyr-core
+
+```rust
+use papyr_core::{Document, OpenOptions, RenderOptions};
+
+let bytes = std::fs::read("invoice.pdf")?;
+let mut doc = Document::open(bytes, &OpenOptions::default())?;
+for i in 0..doc.page_count() {
+    let page = doc.page(i)?; // width and height in points, rotation in degrees
+    let bitmap = doc.render(i, &RenderOptions { scale: 2.0, ..Default::default() })?;
+    // bitmap.data is straight RGBA8, rows top to bottom: what ImageData takes.
+}
+```
+
+What it adds on top of hayro:
+
+- **Typed errors**: not a PDF, password required, wrong password, malformed or
+  unsupported encryption, page out of range, limit exceeded.
+- **Limits checked before the work they guard**: file size, bitmap pixels and
+  scale, so a hostile file cannot ask for a 100,000 × 100,000 bitmap.
+- **Panic recovery**: if the engine panics on a page, `render` returns
+  `Error::Internal`, the render cache is rebuilt, and other pages still render.
+- **Cancellation** between renders, with a `CancelToken`. hayro cannot stop a
+  page part-way, so a viewer stops a running render by ending its worker.
+- **One render cache per document**, so fonts and glyphs are parsed once.
+
+A `Document` is not `Send`: use it on one thread, such as a web worker.
+
+### The command line
+
+```bash
+cargo run --release -p papyr-cli -- info file.pdf
+cargo run --release -p papyr-cli -- render file.pdf --pages 1-3 --scale 2 --out pages/
+```
+
+### Checks
+
+`cargo test --workspace` runs the unit tests. On the 540-file spike corpus,
+`scripts/check_papyr.py` compares papyr with raw hayro: the same files open, the
+same page counts, and every rendered page pixel-identical. Fuzzing is in
+[fuzz/README.md](fuzz/README.md).
 
 ## Reproducing the spike
 
@@ -27,6 +69,10 @@ wasm-bindgen --target nodejs --out-dir results/size/hayro-node target/wasm32-unk
 python3 -I scripts/run_spike.py --jobs 1    # every engine on every file
 python3 -I scripts/compare.py               # pixel comparison with pdf.js
 python3 -I scripts/timings.py               # timing table
+
+cargo build --release -p papyr-cli
+python3 -I scripts/run_spike.py --engines papyr --jobs 1
+python3 -I scripts/check_papyr.py           # papyr against raw hayro
 ```
 
 ## Licence

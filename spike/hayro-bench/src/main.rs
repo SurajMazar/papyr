@@ -5,8 +5,8 @@
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_syntax::Pdf;
 use hayro::vello_cpu::color::palette::css::WHITE;
-use hayro::{render, PixmapSettings, RenderCache, RenderSettings};
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use hayro::{PixmapSettings, RenderCache, RenderSettings, render};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;
 
 fn main() {
@@ -27,19 +27,32 @@ fn main() {
     let cache = RenderCache::new();
     let interp = InterpreterSettings::default();
     let settings = RenderSettings::default();
-    let pix = PixmapSettings { x_scale: 2.0, y_scale: 2.0, bg_color: WHITE };
+    let pix = PixmapSettings {
+        x_scale: 2.0,
+        y_scale: 2.0,
+        bg_color: WHITE,
+    };
     let mut rendered = Vec::new();
     for (i, page) in pages.iter().take(max).enumerate() {
         let t = Instant::now();
-        let r = catch_unwind(AssertUnwindSafe(|| render(page, &cache, &interp, &settings, &pix)));
+        let r = catch_unwind(AssertUnwindSafe(|| {
+            render(page, &cache, &interp, &settings, &pix)
+        }));
         let ms = t.elapsed().as_secs_f64() * 1e3;
         match r {
             Ok(pixmap) => {
                 let (w, h) = (pixmap.width(), pixmap.height());
-                std::fs::write(format!("{out}/p{}.png", i + 1), pixmap.into_png().unwrap()).unwrap();
-                rendered.push(format!(r#"{{"page":{},"ms":{ms:.2},"w":{w},"h":{h}}}"#, i + 1));
+                std::fs::write(format!("{out}/p{}.png", i + 1), pixmap.into_png().unwrap())
+                    .unwrap();
+                rendered.push(format!(
+                    r#"{{"page":{},"ms":{ms:.2},"w":{w},"h":{h}}}"#,
+                    i + 1
+                ));
             }
-            Err(_) => rendered.push(format!(r#"{{"page":{},"ms":{ms:.2},"error":"panic"}}"#, i + 1)),
+            Err(_) => rendered.push(format!(
+                r#"{{"page":{},"ms":{ms:.2},"error":"panic"}}"#,
+                i + 1
+            )),
         }
     }
     println!(
