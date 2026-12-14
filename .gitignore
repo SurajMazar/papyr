@@ -11,3 +11,4 @@ node_modules/
 /fuzz/corpus
 /fuzz/artifacts
 /fuzz/coverage
+/.idea
