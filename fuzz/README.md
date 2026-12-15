@@ -8,7 +8,7 @@ Two targets, both of which must never panic on any input:
 | `render` | `Document::open`, then renders the first two pages at half scale |
 | `text` | `Document::open`, then extracts the text of the first two pages |
 
-papyr-core catches engine panics so an app keeps running, but libFuzzer's panic
+papyr-pdf catches engine panics so an app keeps running, but libFuzzer's panic
 hook aborts first, so a panic anywhere in hayro still shows up here as a crash.
 Report those upstream with the minimised input.
 
@@ -20,4 +20,4 @@ cargo +nightly fuzz run render -- -max_total_time=600 -timeout=10 -rss_limit_mb=
 ```
 
 Crashes land in `fuzz/artifacts/<target>/`. Turn each into a regression test in
-`crates/papyr-core/tests/` once it is fixed.
+`crates/papyr-pdf/tests/` once it is fixed.

@@ -1,11 +1,11 @@
-//! WebAssembly bindings for papyr-core, for the npm package's web worker.
+//! WebAssembly bindings for papyr-pdf, for the npm package's web worker.
 //!
 //! The worker owns one [`PdfDocument`] per open file. Errors are JavaScript
 //! `Error`s whose `name` is the papyr error kind, such as `PasswordRequired`.
 //! A panic in the engine aborts the module (stable wasm32 cannot unwind), so
 //! the host recovers by starting a new worker.
 
-use papyr_core::{Direction, Document, Error, Limits, OpenOptions, RenderOptions, TextContent};
+use papyr_pdf::{Direction, Document, Error, Limits, OpenOptions, RenderOptions, TextContent};
 use wasm_bindgen::prelude::*;
 
 fn js_error(e: Error) -> JsValue {
@@ -116,7 +116,7 @@ impl PdfDocument {
             .strip_prefix("fonts/")
             .and_then(|p| p.strip_suffix(".pfb"))
         {
-            let font = papyr_core::standard_font(name).ok_or_else(unknown)?;
+            let font = papyr_pdf::standard_font(name).ok_or_else(unknown)?;
             self.doc.add_font(font, data);
             Ok(())
         } else if let Some(name) = path
@@ -221,7 +221,7 @@ fn json_str(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use papyr_core::TextItem;
+    use papyr_pdf::TextItem;
 
     #[test]
     fn text_json_uses_pdfjs_names_and_escapes() {

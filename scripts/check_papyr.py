@@ -1,8 +1,8 @@
-"""Checks that papyr-core gives the same results as hayro, which it wraps.
+"""Checks that papyr-pdf gives the same results as hayro, which it wraps.
 
 Run after `run_spike.py --engines papyr --jobs 1`. It compares, file by file,
 whether each opened and how many pages it found, then every rendered page
-pixel for pixel, then the timings. Any difference is a bug in papyr-core's
+pixel for pixel, then the timings. Any difference is a bug in papyr-pdf's
 wrapping, not in hayro, so the expected result is zero differences.
 
 usage: python3 -I scripts/check_papyr.py

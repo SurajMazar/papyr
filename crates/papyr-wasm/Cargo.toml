@@ -4,19 +4,19 @@ version = "0.0.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT OR Apache-2.0"
-description = "WebAssembly bindings for papyr-core, used by the papyr npm package's worker"
+description = "WebAssembly bindings for papyr-pdf, used by the papyr npm package's worker"
 publish = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-papyr-core = { path = "../papyr-core", default-features = false }
+papyr-pdf = { path = "../papyr-pdf", default-features = false }
 wasm-bindgen = "=0.2.130"
 js-sys = "0.3"
 
 [features]
 # Fonts and CMaps are fetched on demand by default; these build them in.
 default = []
-embed-cmaps = ["papyr-core/embed-cmaps"]
-embed-fonts = ["papyr-core/embed-fonts"]
+embed-cmaps = ["papyr-pdf/embed-cmaps"]
+embed-fonts = ["papyr-pdf/embed-fonts"]

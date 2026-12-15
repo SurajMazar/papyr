@@ -21,8 +21,8 @@ ENGINES = {
     "hayrowasm": lambda f, o: ["node", str(REF / "hayro-wasm.mjs"), f, o, MAX_PAGES],
     "parse": lambda f, o: [str(ROOT / "target/release/parse-bench"), f],
     "pdfjstext": lambda f, o: ["node", str(REF / "pdfjs-text.mjs"), f, o, MAX_PAGES],
-    "papyrtext": lambda f, o: [str(ROOT / "target/release/papyr"), "text-bench", f, o, MAX_PAGES],
-    "papyr": lambda f, o: [str(ROOT / "target/release/papyr"), "bench", f, o, MAX_PAGES],
+    "papyrtext": lambda f, o: [str(ROOT / "target/release/papyr-pdf"), "text-bench", f, o, MAX_PAGES],
+    "papyr": lambda f, o: [str(ROOT / "target/release/papyr-pdf"), "bench", f, o, MAX_PAGES],
 }
 
 def safe(id_):

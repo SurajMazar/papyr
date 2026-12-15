@@ -6,17 +6,31 @@ use: open a file, count pages, render a page, read its text. It is
 memory-safe, it draws pages off the main thread, and it never loads fonts into
 the browser.
 
-**Status: phase 3, the browser package.** `papyr-core` opens a PDF, reads
-page sizes, renders pages to RGBA and extracts text in the shape of PDF.js's
-`getTextContent`, over [hayro](https://github.com/LaurenzV/hayro)
-([ADR-0001](docs/adr/0001-build-on-hayro.md) says why). The `papyr` npm
-package (not published yet) runs it in a module worker, with a PDF.js-shaped
-compat layer. The rest of the road is in [docs/plan.md](docs/plan.md).
+**Status: 0.1.0.** Three packages, all named `papyr-pdf`, because `papyr`
+was taken on both registries:
+
+| Package | What it is |
+|---|---|
+| [`papyr-pdf`](https://www.npmjs.com/package/papyr-pdf) (npm) | The browser package: the engine in a module worker, a TypeScript API and a PDF.js-shaped compat layer |
+| [`papyr-pdf`](https://crates.io/crates/papyr-pdf) (crates.io) | The Rust library: open, render and extract text, with typed errors and limits |
+| [`papyr-pdf-cli`](https://crates.io/crates/papyr-pdf-cli) (crates.io) | A command line, `papyr-pdf`: page info, PNG rendering, text |
+
+The engine underneath is [hayro](https://github.com/LaurenzV/hayro)
+([ADR-0001](docs/adr/0001-build-on-hayro.md) says why). papyr adds limits,
+cancellation and recovery, text extraction that matches PDF.js, lazily loaded
+fonts and CMaps, and the worker host. Try the
+[demo viewer](https://surajmazar.github.io/papyr/). How it got here is in
+[docs/plan.md](docs/plan.md); what changed in each release is in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Using the browser package
 
+```bash
+npm install papyr-pdf
+```
+
 ```ts
-import { openDocument, renderTextLayer } from "papyr";
+import { openDocument, renderTextLayer } from "papyr-pdf";
 
 const doc = await openDocument("/invoice.pdf"); // or bytes, an ArrayBuffer or a Blob
 const page = await doc.getPage(1); // width, height, rotation, view
@@ -29,7 +43,7 @@ doc.destroy();
 Code written for PDF.js can switch its import instead:
 
 ```ts
-import { getDocument } from "papyr/compat"; // was: from "pdfjs-dist"
+import { getDocument } from "papyr-pdf/compat"; // was: from "pdfjs-dist"
 
 const pdf = await getDocument({ url, password }).promise;
 const page = await pdf.getPage(1);
@@ -98,10 +112,14 @@ node scripts/serve.mjs           # then open http://127.0.0.1:8737/packages/papy
 npx playwright test              # browser tests in Chromium, Firefox and WebKit
 ```
 
-## Using papyr-core
+## Using papyr-pdf
+
+```bash
+cargo add papyr-pdf
+```
 
 ```rust
-use papyr_core::{Document, OpenOptions, RenderOptions};
+use papyr_pdf::{Document, OpenOptions, RenderOptions};
 
 let bytes = std::fs::read("invoice.pdf")?;
 let mut doc = Document::open(bytes, &OpenOptions::default())?;
@@ -135,9 +153,10 @@ A `Document` is not `Send`: use it on one thread, such as a web worker.
 ### The command line
 
 ```bash
-cargo run --release -p papyr-cli -- info file.pdf
-cargo run --release -p papyr-cli -- render file.pdf --pages 1-3 --scale 2 --out pages/
-cargo run --release -p papyr-cli -- text file.pdf --pages 1
+cargo install papyr-pdf-cli
+papyr-pdf info file.pdf
+papyr-pdf render file.pdf --pages 1-3 --scale 2 --out pages/
+papyr-pdf text file.pdf --pages 1
 ```
 
 ### Checks
@@ -165,7 +184,7 @@ python3 -I scripts/run_spike.py --jobs 1    # every engine on every file
 python3 -I scripts/compare.py               # pixel comparison with pdf.js
 python3 -I scripts/timings.py               # timing table
 
-cargo build --release -p papyr-cli
+cargo build --release -p papyr-pdf-cli
 python3 -I scripts/run_spike.py --engines papyr --jobs 1
 python3 -I scripts/check_papyr.py           # papyr against raw hayro
 ```

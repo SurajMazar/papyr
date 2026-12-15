@@ -1,0 +1,56 @@
+name: Demo
+
+# Publishes the demo viewer to GitHub Pages: on every release, or by hand.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Install wasm-opt and brotli
+        run: sudo apt-get update && sudo apt-get install -y binaryen brotli
+      - run: scripts/build_wasm.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: packages/papyr
+        run: npm ci && npm run build
+      - name: Assemble the site
+        run: |
+          mkdir -p site
+          cp -R packages/papyr/dist site/dist
+          sed 's#"\.\./dist/#"./dist/#' packages/papyr/demo/index.html > site/index.html
+          grep -q '"./dist/index.js"' site/index.html
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

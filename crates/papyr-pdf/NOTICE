@@ -1,0 +1,33 @@
+papyr
+Copyright the papyr contributors. Licensed under MIT OR Apache-2.0, except
+as noted below.
+
+This product includes software ported from PDF.js
+(https://github.com/mozilla/pdf.js), Copyright Mozilla Foundation, licensed
+under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). These parts are distributed
+under the Apache License 2.0 only:
+
+- crates/papyr-pdf/src/text.rs: the grouping of glyphs into text items, from
+  PDF.js's getTextContent (src/core/evaluator.js).
+- crates/papyr-pdf/src/bidi.rs and bidi_table.rs: the bidi reordering and its
+  character tables (src/core/bidi.js).
+- crates/papyr-pdf/src/normalize_table.rs: the set of characters PDF.js
+  normalises (src/shared/util.js, normalizeUnicode).
+- crates/papyr-pdf/src/markup.rs: the geometry, colours and blend modes of
+  the appearances PDF.js generates for highlight, underline and strike-out
+  annotations (src/core/annotation.js).
+- crates/papyr-pdf/tests/fixtures/bidi-cases.tsv: output of PDF.js's bidi().
+- packages/papyr/src/viewport.ts: PDF.js's PageViewport
+  (src/display/display_utils.js) and its matrix helpers (src/shared/util.js).
+- packages/papyr/src/text-layer.ts: the placement of text spans, from PDF.js's
+  TextLayer (src/display/text_layer.js).
+
+This product includes the standard 14 substitute fonts from PDFium
+(https://pdfium.googlesource.com/pdfium/), Copyright Foxit Software Inc.,
+under the BSD 3-Clause licence: assets/fonts/, with its LICENSE.
+
+This product includes data from Adobe's predefined CMaps
+(https://github.com/adobe-type-tools/cmap-resources), Copyright Adobe, under
+the BSD 3-Clause licence: assets/cmaps/, regenerated from hayro-cmap's copy
+by tools/gen-cmaps, with its LICENSE.

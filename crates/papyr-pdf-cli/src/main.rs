@@ -1,11 +1,11 @@
 //! papyr's command line: inspect and render PDFs, and time them for the corpus.
 //!
 //! ```text
-//! papyr info <file.pdf> [--password <pw>]
-//! papyr render <file.pdf> [--pages 1,3-5|all] [--scale 2] [--out <dir>] [--password <pw>]
-//! papyr text <file.pdf> [--pages 1,3-5|all] [--password <pw>]
-//! papyr bench <file.pdf> <out-dir> <max-pages>
-//! papyr text-bench <file.pdf> <out-dir> <max-pages>
+//! papyr-pdf info <file.pdf> [--password <pw>]
+//! papyr-pdf render <file.pdf> [--pages 1,3-5|all] [--scale 2] [--out <dir>] [--password <pw>]
+//! papyr-pdf text <file.pdf> [--pages 1,3-5|all] [--password <pw>]
+//! papyr-pdf bench <file.pdf> <out-dir> <max-pages>
+//! papyr-pdf text-bench <file.pdf> <out-dir> <max-pages>
 //! ```
 //!
 //! `bench` and `text-bench` print one JSON line in the spike's format (see
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use papyr_core::{Bitmap, Direction, Document, OpenOptions, RenderOptions};
+use papyr_pdf::{Bitmap, Direction, Document, OpenOptions, RenderOptions};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -39,11 +39,11 @@ fn main() -> ExitCode {
 }
 
 const USAGE: &str = "usage:
-  papyr info <file.pdf> [--password <pw>]
-  papyr render <file.pdf> [--pages 1,3-5|all] [--scale 2] [--out <dir>] [--password <pw>]
-  papyr text <file.pdf> [--pages 1,3-5|all] [--password <pw>]
-  papyr bench <file.pdf> <out-dir> <max-pages>
-  papyr text-bench <file.pdf> <out-dir> <max-pages>";
+  papyr-pdf info <file.pdf> [--password <pw>]
+  papyr-pdf render <file.pdf> [--pages 1,3-5|all] [--scale 2] [--out <dir>] [--password <pw>]
+  papyr-pdf text <file.pdf> [--pages 1,3-5|all] [--password <pw>]
+  papyr-pdf bench <file.pdf> <out-dir> <max-pages>
+  papyr-pdf text-bench <file.pdf> <out-dir> <max-pages>";
 
 struct Args {
     file: PathBuf,

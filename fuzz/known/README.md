@@ -13,5 +13,5 @@ is replaced.
 | `large-soft-mask-drawn-small.pdf` | A 2 × 2 image with a 34,862 × 4,332 soft mask, drawn about 60 pt wide | 1.50 GB, 2.1 s |
 | `type3-recursion.pdf` | A Type 3 glyph that draws glyphs of its own font through the page's resources | does not finish |
 
-Measured with `papyr render <file> --pages 1 --scale 0.5` on an M-series
+Measured with `papyr-pdf render <file> --pages 1 --scale 0.5` on an M-series
 Mac, 2026-12-15.

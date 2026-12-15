@@ -16,8 +16,8 @@ what a browser needs, and contribute fixes upstream.
 | **2. Text** ✓ (target met; gaps below) | Text extraction in `papyr-core` (a `papyr-text` crate would need the document's internals): a hayro device that collects glyph runs into `getTextContent`-shaped items; spacing, right-to-left text, character boxes | Text similarity ≥ 0.98 against pdf.js on the text-bearing corpus | 4 wks |
 | **3. Browser package** (done) | wasm bindings, module-worker host, TypeScript API, `papyr/compat`, text-layer helper, fonts and CMaps loaded lazily | The demo viewer runs in Chrome, Firefox and Safari; first download under 1 MB brotli | 4 wks |
 | **4. Upstream gaps** (audited; one fix ready) | Knockout and isolated groups, transfer functions, shading extents: issues and pull requests to hayro | Each gap fixed upstream or documented in papyr | 4 wks, alongside 2–3 |
-| **5. Hardening** (in progress) | Nightly fuzzing, memory caps, worker recycling, browser benchmarks against pdf.js | Benchmark table in the README; no open crash bugs | 3 wks |
-| **6. Release 0.1** | Publish the crates and the npm package, host the demo | Published | 1 wk |
+| **5. Hardening** (done) | Nightly fuzzing, memory caps, worker recycling, browser benchmarks against pdf.js | Benchmark table in the README; no open crash bugs | 3 wks |
+| **6. Release 0.1** (ready; not published) | Publish the crates and the npm package, host the demo | Published | 1 wk |
 
 The original plan, before the spike, had phases 1 to 4 write a parser,
 interpreter and rasteriser from scratch (about 22 weeks). Building on hayro
@@ -217,3 +217,25 @@ replaces them.
 - **Still open:** 24 hours of clean fuzzing (phase 1's exit test), the
   hayro Type 3 hang and the image-size cases above, which the host's time
   limit and memory ceiling contain.
+
+## Phase 6 status (2026-12-15)
+
+- **Names.** `papyr` is taken on crates.io (a blog generator) and npm (an
+  API-docs app), so every package is `papyr-pdf`: the crates `papyr-pdf`
+  and `papyr-pdf-cli` (binary `papyr-pdf`), and the npm package
+  `papyr-pdf`. The crates were renamed from `papyr-core` and `papyr-cli`.
+- **Ready:** package metadata and licences (`papyr-pdf` is
+  `(MIT OR Apache-2.0) AND Apache-2.0`, for the parts ported from PDF.js),
+  READMEs, `CHANGELOG.md`, `docs/release.md`. `cargo publish --dry-run`
+  packages and builds both crates (57.7 KiB and 13.5 KiB compressed);
+  `npm pack --dry-run` gives 100 files, 2.7 MB.
+- **Demo:** `.github/workflows/pages.yml` deploys the demo viewer to GitHub
+  Pages on each release; the assembled site was checked in Chrome.
+- **History checked before going public:** only the noreply address, no
+  local paths, no large files.
+- **Found while checking the demo:** CJK text in a font the file does not
+  embed is not drawn (hayro substitutes only the standard 14 fonts). Text
+  extraction is unaffected. Listed as a known limit; a fix needs a CJK
+  fallback font, loaded on demand like the others.
+- **Waiting on the owner:** making the repository public, enabling Pages,
+  signing in to crates.io and npm, and the go-ahead to publish.

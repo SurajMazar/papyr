@@ -1,4 +1,4 @@
-// Writes crates/papyr-core/tests/fixtures/bidi-cases.tsv: random strings
+// Writes crates/papyr-pdf/tests/fixtures/bidi-cases.tsv: random strings
 // mixing Latin, Hebrew, Arabic, digits, marks and punctuation, each with the
 // output of PDF.js's own bidi() (pdfjs-dist 6.5.438, lifted from the worker
 // as-is). papyr's port is tested against them. usage: node scripts/gen_bidi_cases.mjs
@@ -20,5 +20,5 @@ for (let k = 0; k < 5000; k++) {
   const r = bidi(s, -1, false);
   rows.push(`${s}\t${r.str}\t${r.dir}`);
 }
-writeFileSync(new URL('../crates/papyr-core/tests/fixtures/bidi-cases.tsv', import.meta.url), rows.join('\n') + '\n');
+writeFileSync(new URL('../crates/papyr-pdf/tests/fixtures/bidi-cases.tsv', import.meta.url), rows.join('\n') + '\n');
 console.log(rows.length, 'cases;', rows.filter((r) => r.endsWith('rtl')).length, 'rtl');

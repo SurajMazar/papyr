@@ -1,8 +1,14 @@
 [package]
-name = "papyr-core"
-description = "Open PDFs, read page sizes and render pages, over hayro, with typed errors and limits"
-license = "MIT OR Apache-2.0"
+name = "papyr-pdf"
+description = "Open, render and extract text from PDFs, safely: a PDF engine over hayro with typed errors, limits and pdf.js-compatible text"
+# Most of the crate is MIT OR Apache-2.0; the parts ported from PDF.js
+# (listed in NOTICE) are Apache-2.0 only.
+license = "(MIT OR Apache-2.0) AND Apache-2.0"
 repository = "https://github.com/SurajMazar/papyr"
+homepage = "https://surajmazar.github.io/papyr/"
+readme = "README.md"
+keywords = ["pdf", "render", "text-extraction", "wasm", "pdfjs"]
+categories = ["rendering", "graphics", "parser-implementations", "wasm"]
 rust-version = "1.92"
 version = "0.1.0"
 edition = "2024"

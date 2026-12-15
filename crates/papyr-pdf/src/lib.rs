@@ -1,22 +1,22 @@
 //! Open a PDF, read its page sizes and render its pages to RGBA bitmaps.
 //!
-//! papyr-core wraps [hayro](https://github.com/LaurenzV/hayro) behind papyr's
+//! papyr-pdf wraps [hayro](https://github.com/LaurenzV/hayro) behind papyr's
 //! own types, so the engine underneath can change without changing this API
 //! (see ADR-0001). It adds what a viewer handling untrusted files needs:
 //! typed errors, limits checked before any large allocation, cancellation,
 //! and recovery from an engine panic.
 //!
 //! ```
-//! use papyr_core::{Document, OpenOptions, RenderOptions};
+//! use papyr_pdf::{Document, OpenOptions, RenderOptions};
 //!
-//! # let bytes = papyr_core::testing::minimal_pdf(&[(612.0, 792.0)]);
+//! # let bytes = papyr_pdf::testing::minimal_pdf(&[(612.0, 792.0)]);
 //! let mut doc = Document::open(bytes, &OpenOptions::default())?;
 //! let page = doc.page(0)?;
 //! assert_eq!((page.width, page.height), (612.0, 792.0));
 //!
 //! let bitmap = doc.render(0, &RenderOptions { scale: 2.0, ..Default::default() })?;
 //! assert_eq!((bitmap.width, bitmap.height), (1224, 1584));
-//! # Ok::<(), papyr_core::Error>(())
+//! # Ok::<(), papyr_pdf::Error>(())
 //! ```
 //!
 //! A [`Document`] is not `Send`: open and render it on one thread, such as a

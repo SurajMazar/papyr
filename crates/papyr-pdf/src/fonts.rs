@@ -7,7 +7,7 @@
 //! needs it:
 //!
 //! ```no_run
-//! # use papyr_core::{Document, OpenOptions};
+//! # use papyr_pdf::{Document, OpenOptions};
 //! # fn fetch(_: &str) -> Vec<u8> { vec![] }
 //! # let mut doc = Document::open(vec![], &OpenOptions::default()).unwrap();
 //! for font in doc.needs(0)?.fonts {
@@ -15,7 +15,7 @@
 //!     doc.add_font(font, bytes);
 //! }
 //! let bitmap = doc.render(0, &Default::default())?;
-//! # Ok::<(), papyr_core::Error>(())
+//! # Ok::<(), papyr_pdf::Error>(())
 //! ```
 
 use std::collections::BTreeSet;

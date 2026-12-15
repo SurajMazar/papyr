@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-papyr-core = { path = "../crates/papyr-core" }
+papyr-pdf = { path = "../crates/papyr-pdf" }
 
 # Kept out of the main workspace: it builds only on nightly.
 [workspace]

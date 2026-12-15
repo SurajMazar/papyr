@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = ["fuzz"]
-members = ["crates/papyr-core", "crates/papyr-cli", "crates/papyr-wasm", "tools/gen-cmaps", "spike/hayro-bench", "spike/parse-bench", "spike/hayro-wasm"]
+members = ["crates/papyr-pdf", "crates/papyr-pdf-cli", "crates/papyr-wasm", "tools/gen-cmaps", "spike/hayro-bench", "spike/parse-bench", "spike/hayro-wasm"]
 
 [profile.release]
 lto = true

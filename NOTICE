@@ -8,16 +8,16 @@ under the Apache License, Version 2.0
 (http://www.apache.org/licenses/LICENSE-2.0). These parts are distributed
 under the Apache License 2.0 only:
 
-- crates/papyr-core/src/text.rs: the grouping of glyphs into text items, from
+- crates/papyr-pdf/src/text.rs: the grouping of glyphs into text items, from
   PDF.js's getTextContent (src/core/evaluator.js).
-- crates/papyr-core/src/bidi.rs and bidi_table.rs: the bidi reordering and its
+- crates/papyr-pdf/src/bidi.rs and bidi_table.rs: the bidi reordering and its
   character tables (src/core/bidi.js).
-- crates/papyr-core/src/normalize_table.rs: the set of characters PDF.js
+- crates/papyr-pdf/src/normalize_table.rs: the set of characters PDF.js
   normalises (src/shared/util.js, normalizeUnicode).
-- crates/papyr-core/src/markup.rs: the geometry, colours and blend modes of
+- crates/papyr-pdf/src/markup.rs: the geometry, colours and blend modes of
   the appearances PDF.js generates for highlight, underline and strike-out
   annotations (src/core/annotation.js).
-- crates/papyr-core/tests/fixtures/bidi-cases.tsv: output of PDF.js's bidi().
+- crates/papyr-pdf/tests/fixtures/bidi-cases.tsv: output of PDF.js's bidi().
 - packages/papyr/src/viewport.ts: PDF.js's PageViewport
   (src/display/display_utils.js) and its matrix helpers (src/shared/util.js).
 - packages/papyr/src/text-layer.ts: the placement of text spans, from PDF.js's

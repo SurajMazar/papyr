@@ -1,0 +1,20 @@
+[package]
+name = "papyr-pdf-cli"
+description = "Inspect PDFs, render their pages to PNG and extract their text, with papyr-pdf"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/SurajMazar/papyr"
+homepage = "https://surajmazar.github.io/papyr/"
+readme = "README.md"
+rust-version = "1.92"
+keywords = ["pdf", "render", "cli", "text-extraction"]
+categories = ["command-line-utilities", "rendering"]
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+papyr-pdf = { version = "0.1.0", path = "../papyr-pdf" }
+png = "0.18"
+
+[[bin]]
+name = "papyr-pdf"
+path = "src/main.rs"

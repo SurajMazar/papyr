@@ -101,7 +101,7 @@ Build papyr on hayro. papyr owns what hayro does not do and what a browser
 needs:
 
 1. The wasm build, the worker host, the TypeScript API shaped like PDF.js,
-   and `papyr/compat`.
+   and `papyr-pdf/compat`.
 2. Text extraction compatible with `getTextContent`, as a `hayro-interpret`
    device that collects glyph runs, and the text-layer helper.
 3. Loading built-in fonts and CMaps lazily, so the first download is closer to

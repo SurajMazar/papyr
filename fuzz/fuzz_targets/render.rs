@@ -2,7 +2,7 @@
 //! panic. The pixel limit keeps each run fast enough to fuzz.
 #![no_main]
 use libfuzzer_sys::fuzz_target;
-use papyr_core::{Document, Limits, OpenOptions, RenderOptions};
+use papyr_pdf::{Document, Limits, OpenOptions, RenderOptions};
 
 fuzz_target!(|data: &[u8]| {
     let limits = Limits {

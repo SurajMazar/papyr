@@ -1,13 +1,13 @@
 # hayro: a recursive Type 3 glyph hangs the renderer
 
-**Status:** found 2026-12-14 by fuzzing papyr-core; not yet reported upstream
+**Status:** found 2026-12-14 by fuzzing papyr-pdf; not yet reported upstream
 (waiting for the owner's go-ahead). The diagrams and charts are in a private
 report artifact; the numbers below are the same.
 
 ## What happens
 
 hayro 0.10.0 never finishes rendering
-[`type3-recursive-via-page-resources.pdf`](../../crates/papyr-core/tests/fixtures/type3-recursive-via-page-resources.pdf),
+[`type3-recursive-via-page-resources.pdf`](../../crates/papyr-pdf/tests/fixtures/type3-recursive-via-page-resources.pdf),
 a 700-byte, one-page file. pdf.js 6.5 renders it in 0.43 s and PDFium in
 0.21 s, both through the spike harness.
 
@@ -67,7 +67,7 @@ an Apple M4:
 
 papyr cannot stop hayro part-way through a page. The browser package must
 render in a worker with a time budget and end the worker when it runs out
-(phase 3). The regression test in `crates/papyr-core/tests/core.rs` is
+(phase 3). The regression test in `crates/papyr-pdf/tests/core.rs` is
 ignored until hayro is fixed.
 
 ## Draft issue for hayro

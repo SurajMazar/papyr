@@ -1,5 +1,5 @@
-use papyr_core::testing::{self, minimal_pdf, rotated_pdf};
-use papyr_core::{CancelToken, Document, Error, Limit, Limits, OpenOptions, RenderOptions};
+use papyr_pdf::testing::{self, minimal_pdf, rotated_pdf};
+use papyr_pdf::{CancelToken, Document, Error, Limit, Limits, OpenOptions, RenderOptions};
 
 fn open(bytes: Vec<u8>) -> Document {
     Document::open(bytes, &OpenOptions::default()).expect("opens")
@@ -21,7 +21,7 @@ fn scale(s: f32) -> RenderOptions {
 }
 
 /// RGBA of the pixel at (x, y), counted from the top-left.
-fn pixel(b: &papyr_core::Bitmap, x: u32, y: u32) -> [u8; 4] {
+fn pixel(b: &papyr_pdf::Bitmap, x: u32, y: u32) -> [u8; 4] {
     let i = ((y * b.width + x) * 4) as usize;
     b.data[i..i + 4].try_into().unwrap()
 }
@@ -265,7 +265,7 @@ fn type3_glyph_recursing_through_page_resources_finishes() {
 // the `embed` feature provides.
 
 #[cfg(feature = "embed-fonts")]
-fn text_of(content: &str) -> papyr_core::TextContent {
+fn text_of(content: &str) -> papyr_pdf::TextContent {
     open(testing::text_pdf(content)).text(0).unwrap()
 }
 
@@ -276,7 +276,7 @@ fn text_item_has_pdfjs_geometry() {
     assert_eq!(t.items.len(), 1);
     let item = &t.items[0];
     assert_eq!(item.text, "Hello");
-    assert_eq!(item.direction, papyr_core::Direction::Ltr);
+    assert_eq!(item.direction, papyr_pdf::Direction::Ltr);
     let want = [12.0, 0.0, 0.0, 12.0, 10.0, 50.0];
     for (got, want) in item.transform.iter().zip(want) {
         assert!((got - want).abs() < 1e-3, "transform {:?}", item.transform);
@@ -363,12 +363,12 @@ fn page_without_text_has_no_items() {
 
 #[test]
 fn every_standard_font_is_found_by_its_postscript_name() {
-    for font in papyr_core::STANDARD_FONTS {
+    for font in papyr_pdf::STANDARD_FONTS {
         let name = font.postscript_name();
-        let found = papyr_core::standard_font(name).expect(name);
+        let found = papyr_pdf::standard_font(name).expect(name);
         assert_eq!(found.postscript_name(), name);
     }
-    assert!(papyr_core::standard_font("Arial").is_none());
+    assert!(papyr_pdf::standard_font("Arial").is_none());
 }
 
 #[test]
@@ -384,7 +384,7 @@ fn missing_fonts_are_reported_then_used_once_supplied() {
     let blank = doc.render(0, &scale(1.0)).unwrap();
 
     let helvetica = include_bytes!("../../../assets/fonts/Helvetica.pfb").to_vec();
-    doc.add_font(papyr_core::StandardFont::Helvetica, helvetica);
+    doc.add_font(papyr_pdf::StandardFont::Helvetica, helvetica);
     assert!(doc.needs(0).unwrap().is_empty());
     assert_eq!(doc.text(0).unwrap().to_plain(), "Hello");
     // The cache was reset, so the page is drawn again with the font.
@@ -423,8 +423,8 @@ fn missing_cmaps_are_reported_then_used_once_supplied() {
     assert!(!doc.add_cmap("Not-A-CMap", vec![]));
 }
 
-fn annotated(annots: &[&str]) -> papyr_core::Bitmap {
-    open(papyr_core::testing::annotated_pdf(annots))
+fn annotated(annots: &[&str]) -> papyr_pdf::Bitmap {
+    open(papyr_pdf::testing::annotated_pdf(annots))
         .render(0, &scale(1.0))
         .unwrap()
 }

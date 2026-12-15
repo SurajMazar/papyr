@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
-const FIXTURES = "/crates/papyr-core/tests/fixtures";
+const FIXTURES = "/crates/papyr-pdf/tests/fixtures";
 const TRACEMONKEY = "/corpus/pdfjs-src/test/pdfs/tracemonkey.pdf";
 const haveCorpus = existsSync(new URL("../../../corpus/pdfjs-src/test/pdfs/tracemonkey.pdf", import.meta.url));
 
