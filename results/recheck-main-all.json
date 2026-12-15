@@ -1,0 +1,1653 @@
+{
+ "pdfjs/22060_A1_01_Plans": {
+  "p1": 0.001600640256102441
+ },
+ "pdfjs/Brotli-Prototype-FileA": {
+  "p1": "missing",
+  "p2": "missing",
+  "p3": "missing"
+ },
+ "pdfjs/ContentStreamNoCycleType3insideType3": {
+  "p1": 0.7817460317460316
+ },
+ "pdfjs/Embedded_font": {
+  "p1": 0.08417508417508417
+ },
+ "pdfjs/PDFJS-7562-reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/PDFJS-9279-reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/REDHAT-1531897-0": {},
+ "pdfjs/SimFang-variant": {
+  "p1": 0.3052503052503053
+ },
+ "pdfjs/TrueType_without_cmap": {
+  "p1": 0.0
+ },
+ "pdfjs/annotation-border-styles": {
+  "p1": 0.00641333974667308
+ },
+ "pdfjs/annotation-line-without-appearance-empty-Rect": {
+  "p1": 0.44599844599844607
+ },
+ "pdfjs/annotation-polyline-polygon-without-appearance": {
+  "p1": 1.0285393618726952
+ },
+ "pdfjs/annotation-strikeout-without-appearance": {
+  "p1": 0.05529147686010431
+ },
+ "pdfjs/annotation-strikeout": {
+  "p1": 0.0
+ },
+ "pdfjs/annotation-tx": {
+  "p1": 0.07344688717237738
+ },
+ "pdfjs/annotation_shading_ctm": {
+  "p1": 55.04
+ },
+ "pdfjs/arabic_rtl_logical_order": {
+  "p1": 0.0
+ },
+ "pdfjs/arial_unicode_ab_cidfont": {
+  "p1": 0.0
+ },
+ "pdfjs/axial_shading_pattern_matrix": {
+  "p1": 21.866666666666667
+ },
+ "pdfjs/bitmap-composite-and-xnor": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-composite-or-xor-replace": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-halftone-10bpp-mmr": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-halftone-composite": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-halftone-skip-dummy": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-halftone-skip-grid-template3": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-initially-unknown-size": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-mmr": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-p32-eof": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-refine-page": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-refine-tpgron": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-stripe-initially-unknown-height": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-stripe-last-implicit": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-stripe-single-no-end-of-stripe": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-stripe-single": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-stripe": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-negative-sbdsoffset": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-symbolrefineseveral": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-symhuff-texthuff": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-symhuffrefine-textrefine": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-symhuffuncompressed-texthuff": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-textbottomleft": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-textbottomlefttranspose": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-textbottomright": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-textbottomrighttranspose": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-texthuffrefineB15": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-texthuffrefinecustom": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-texthuffrefinecustompos": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-texthuffrefinecustomsize": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-symbol-texttopright": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-template1": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-template2-customat": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-template2-tpgdon": {
+  "p1": 0.0
+ },
+ "pdfjs/bitmap-template3-customat": {
+  "p1": 0.0
+ },
+ "pdfjs/bomb_giant": {
+  "p1": 0.12296164256948569
+ },
+ "pdfjs/bug1011159": {
+  "p1": 0.04
+ },
+ "pdfjs/bug1050040": {
+  "p1": 1.52
+ },
+ "pdfjs/bug1068432": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1132849": {
+  "p1": 0.2
+ },
+ "pdfjs/bug1151216": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1245391_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1252420": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1308536": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1392647": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1513120_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1539074.1": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1539074": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1606566": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1671312_ArialNarrow": {
+  "p1": 8.16
+ },
+ "pdfjs/bug1675139": {
+  "p1": 0.00825245923285139
+ },
+ "pdfjs/bug1721218_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1724918": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1770750": {
+  "p1": 0.0066019673862811115
+ },
+ "pdfjs/bug1771477": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1799927": {
+  "p1": 0.8301542743347968
+ },
+ "pdfjs/bug1802888": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1851498": {
+  "p1": 0.0008252459232851389
+ },
+ "pdfjs/bug1865341": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1888084": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1898053_minimal": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1922766": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1934157": {
+  "p1": 0.11904761904761905
+ },
+ "pdfjs/bug1947248_forms": {
+  "p1": "size"
+ },
+ "pdfjs/bug1947248_text": {
+  "p1": "size"
+ },
+ "pdfjs/bug1963407": {
+  "p1": 0.0
+ },
+ "pdfjs/bug1974436": {
+  "p1": 0.000801667468334135
+ },
+ "pdfjs/bug1992868": {
+  "p1": 0.00907770515613653,
+  "p2": 0.00907770515613653,
+  "p3": 0.0008252459232851389
+ },
+ "pdfjs/bug2026037": {
+  "p1": 0.0
+ },
+ "pdfjs/bug2035197_2": {
+  "p1": 0.0
+ },
+ "pdfjs/bug2065923": {
+  "p1": 0.0
+ },
+ "pdfjs/bug2099432_w2": {},
+ "pdfjs/bug864847": {
+  "p1": 0.72
+ },
+ "pdfjs/bug868745": {
+  "p1": 0.0
+ },
+ "pdfjs/bug911034": {
+  "p1": 0.0
+ },
+ "pdfjs/bug946506": {
+  "p1": 0.057382513522864394
+ },
+ "pdfjs/bug_jpx": {
+  "p1": 0.07839836271208821
+ },
+ "pdfjs/calgray": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pdfjs/cff_bluescale_small_zones": {
+  "p1": 0.0
+ },
+ "pdfjs/checkbox-bad-appearance": {
+  "p1": 0.034471701138367804
+ },
+ "pdfjs/cid_cff": {
+  "p1": 0.0
+ },
+ "pdfjs/cidfont_cmap_overflow": {
+  "p1": 1.44
+ },
+ "pdfjs/cmykjpeg": {
+  "p1": 0.01733016438898792
+ },
+ "pdfjs/colors": {
+  "p1": 0.0,
+  "p2": 0.0
+ },
+ "pdfjs/colorspace_atan": {
+  "p1": 0.0
+ },
+ "pdfjs/colorspace_cos": {
+  "p1": 0.0
+ },
+ "pdfjs/complex_ttf_font": {
+  "p1": 0.049585322744467634
+ },
+ "pdfjs/coons-allflags-withfunction": {
+  "p1": 0.23767082590612004
+ },
+ "pdfjs/crypt_filters": {
+  "p1": 0.9066666666666667
+ },
+ "pdfjs/empty#hash": {
+  "p1": 0.0
+ },
+ "pdfjs/file_url_link": {
+  "p1": 0.12
+ },
+ "pdfjs/firefox_logo": {
+  "p1": 0.0
+ },
+ "pdfjs/freetexts": {
+  "p1": 0.13616557734204793
+ },
+ "pdfjs/glyph_accent": {
+  "p1": 0.64
+ },
+ "pdfjs/image-rotated-black-white-ratio": {
+  "p1": 0.0
+ },
+ "pdfjs/images": {
+  "p1": 0.027233115468409588
+ },
+ "pdfjs/inks_basic": {
+  "p1": 0.0
+ },
+ "pdfjs/issue1002": {
+  "p1": 0.032808847452529696
+ },
+ "pdfjs/issue10640": {
+  "p1": 0.0
+ },
+ "pdfjs/issue11045": {
+  "p1": 0.0
+ },
+ "pdfjs/issue11242_reduced": {
+  "p1": 7.199999999999999
+ },
+ "pdfjs/issue11362": {
+  "p1": 0.036036036036036036
+ },
+ "pdfjs/issue11697_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue1171": {
+  "p1": 0.0
+ },
+ "pdfjs/issue11713": {
+  "p1": 0.0
+ },
+ "pdfjs/issue11718_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue11740_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue11878_reduced": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pdfjs/issue11913": {
+  "p1": 0.007197869430648528
+ },
+ "pdfjs/issue11915": {
+  "p1": 0.5715943215943216
+ },
+ "pdfjs/issue11922_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue12007_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue12337": {
+  "p1": 7.432990031029246,
+  "p2": 0.00907770515613653,
+  "p3": 0.0008252459232851389
+ },
+ "pdfjs/issue12418_reduced": {
+  "p1": 15.4
+ },
+ "pdfjs/issue12504": {
+  "p1": 0.3664091899386017
+ },
+ "pdfjs/issue12706": {
+  "p1": 0.31854492638806364
+ },
+ "pdfjs/issue1293r": {
+  "p1": 0.04
+ },
+ "pdfjs/issue13107_reduced": {
+  "p1": 0.03699593044765076
+ },
+ "pdfjs/issue13242": {
+  "p1": 2.583774250440917
+ },
+ "pdfjs/issue13271": {
+  "p1": 0.0
+ },
+ "pdfjs/issue13316_reduced": {
+  "p1": 0.04
+ },
+ "pdfjs/issue13343": {
+  "p1": 6.12,
+  "p2": 10.48
+ },
+ "pdfjs/issue13561_reduced": {
+  "p1": 0.03359005734302646
+ },
+ "pdfjs/issue14048": {
+  "p1": 0.0
+ },
+ "pdfjs/issue14165": {
+  "p1": 0.0
+ },
+ "pdfjs/issue14267": {
+  "p1": 0.0
+ },
+ "pdfjs/issue14297": {
+  "p1": 0.0028011204481792717
+ },
+ "pdfjs/issue14415": {
+  "p1": 0.03961180431768667
+ },
+ "pdfjs/issue14497": {
+  "p1": 0.0001991516141238325
+ },
+ "pdfjs/issue14618": {
+  "p1": 0.48
+ },
+ "pdfjs/issue14755": {
+  "p1": 0.008
+ },
+ "pdfjs/issue14802": {
+  "p1": 0.0
+ },
+ "pdfjs/issue14847": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.00320666987333654
+ },
+ "pdfjs/issue14862": {
+  "p1": 0.0033009836931405558
+ },
+ "pdfjs/issue14953": {
+  "p1": 0.84
+ },
+ "pdfjs/issue15012": {
+  "p1": 0.0057767214629959734
+ },
+ "pdfjs/issue15092": {
+  "p1": 0.009902951079421667
+ },
+ "pdfjs/issue15150": {
+  "p1": 0.0
+ },
+ "pdfjs/issue15893_reduced": {},
+ "pdfjs/issue15977_reduced": {
+  "p1": 13.96
+ },
+ "pdfjs/issue16038": {
+  "p1": 0.0
+ },
+ "pdfjs/issue16063": {
+  "p1": 0.03548557470126098
+ },
+ "pdfjs/issue16067": {
+  "p1": 0.012025012025012025
+ },
+ "pdfjs/issue16091": {
+  "p1": 0.0
+ },
+ "pdfjs/issue16176": {
+  "p1": 0.0
+ },
+ "pdfjs/issue16221": {
+  "p1": 0.0
+ },
+ "pdfjs/issue16278": {
+  "p1": 0.0
+ },
+ "pdfjs/issue16316": {
+  "p1": 0.0
+ },
+ "pdfjs/issue16553": {
+  "p1": 0.02966169632836299
+ },
+ "pdfjs/issue16754": {
+  "p1": 0.18133333333333332
+ },
+ "pdfjs/issue17147": {
+  "p1": 0.0
+ },
+ "pdfjs/issue17492": {
+  "p1": 0.060782008525476466
+ },
+ "pdfjs/issue17671": {
+  "p1": 0.014854426619132503
+ },
+ "pdfjs/issue17679": {
+  "p1": 0.0
+ },
+ "pdfjs/issue17871_top_right": {
+  "p1": 0.0
+ },
+ "pdfjs/issue18036": {
+  "p1": 0.0
+ },
+ "pdfjs/issue18042": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pdfjs/issue18529": {
+  "p1": 0.0
+ },
+ "pdfjs/issue18768_narrow_space_font": {
+  "p1": 0.0008252459232851389
+ },
+ "pdfjs/issue18768_stateful_spacing": {
+  "p1": 1.72
+ },
+ "pdfjs/issue18823": {
+  "p1": 0.0
+ },
+ "pdfjs/issue18986": {
+  "p1": 0.0
+ },
+ "pdfjs/issue19083": {
+  "p1": 0.5323505323505323
+ },
+ "pdfjs/issue19120": {
+  "p1": 0.0024050024050024047
+ },
+ "pdfjs/issue19326": {
+  "p1": 0.7575757575757576
+ },
+ "pdfjs/issue19532": {
+  "p1": 0.0
+ },
+ "pdfjs/issue19633": {
+  "p1": 0.0
+ },
+ "pdfjs/issue19954_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue20102": {
+  "p1": 0.0
+ },
+ "pdfjs/issue2017r": {
+  "p1": 0.0
+ },
+ "pdfjs/issue20225": {
+  "p1": 0.0
+ },
+ "pdfjs/issue20294_reduced": {
+  "p1": 1.5833333333333335
+ },
+ "pdfjs/issue20319_1": {
+  "p1": 0.0
+ },
+ "pdfjs/issue21346": {
+  "p1": 0.0
+ },
+ "pdfjs/issue21436": {
+  "p1": 0.0
+ },
+ "pdfjs/issue22381": {
+  "p1": 0.3425925925925926
+ },
+ "pdfjs/issue22626": {
+  "p1": 0.0033009836931405558
+ },
+ "pdfjs/issue22720": {
+  "p1": 5.442496864065491
+ },
+ "pdfjs/issue2462": {
+  "p1": 0.0
+ },
+ "pdfjs/issue269_1": {
+  "p1": 0.0
+ },
+ "pdfjs/issue2761": {
+  "p1": 0.0
+ },
+ "pdfjs/issue2956": {
+  "p1": 0.0
+ },
+ "pdfjs/issue3061": {
+  "p1": 0.0
+ },
+ "pdfjs/issue3458": {
+  "p1": 0.0
+ },
+ "pdfjs/issue4260_reduced": {
+  "p1": 13.597883597883598
+ },
+ "pdfjs/issue4304": {
+  "p1": 0.0
+ },
+ "pdfjs/issue4398": {
+  "p1": 0.008818342151675486
+ },
+ "pdfjs/issue4573": {
+  "p1": 0.0
+ },
+ "pdfjs/issue4650": {
+  "p1": 0.16
+ },
+ "pdfjs/issue4722": {
+  "p1": 10.96
+ },
+ "pdfjs/issue4800": {
+  "p1": 0.72
+ },
+ "pdfjs/issue4875": {
+  "p1": 0.36
+ },
+ "pdfjs/issue4934": {
+  "p1": 0.64
+ },
+ "pdfjs/issue5010": {
+  "p1": 0.0
+ },
+ "pdfjs/issue5256": {
+  "p1": 0.0
+ },
+ "pdfjs/issue5291": {
+  "p1": 2.2800000000000002
+ },
+ "pdfjs/issue5481": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pdfjs/issue5501": {
+  "p1": 0.0
+ },
+ "pdfjs/issue5734": {
+  "p1": 0.0
+ },
+ "pdfjs/issue5747": {
+  "p1": 2.0282570521804972
+ },
+ "pdfjs/issue5751": {
+  "p1": 0.0
+ },
+ "pdfjs/issue5801": {
+  "p1": 10.30438842203548
+ },
+ "pdfjs/issue5874": {
+  "p1": 0.0
+ },
+ "pdfjs/issue6010_1": {},
+ "pdfjs/issue6132": {
+  "p1": 0.00825245923285139
+ },
+ "pdfjs/issue6410": {
+  "p1": 0.0801667468334135
+ },
+ "pdfjs/issue6721_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue6889": {
+  "p1": 0.16
+ },
+ "pdfjs/issue6931_reduced": {
+  "p1": 0.047864263550538064
+ },
+ "pdfjs/issue6962": {
+  "p1": 0.0
+ },
+ "pdfjs/issue7180": {
+  "p1": 0.0
+ },
+ "pdfjs/issue7200": {
+  "p1": 1.3740580407247074
+ },
+ "pdfjs/issue7454": {
+  "p1": 0.946969696969697
+ },
+ "pdfjs/issue7544": {
+  "p1": 0.0
+ },
+ "pdfjs/issue7901": {
+  "p1": 0.27999999999999997
+ },
+ "pdfjs/issue8061": {
+  "p1": 0.0
+ },
+ "pdfjs/issue8125": {
+  "p1": 0.0
+ },
+ "pdfjs/issue8187": {
+  "p1": 0.0
+ },
+ "pdfjs/issue8229": {
+  "p1": 0.0
+ },
+ "pdfjs/issue8234": {
+  "p1": 0.0
+ },
+ "pdfjs/issue8570": {
+  "p1": 0.02
+ },
+ "pdfjs/issue8697": {
+  "p1": 0.992
+ },
+ "pdfjs/issue8795_reduced": {
+  "p1": 0.0
+ },
+ "pdfjs/issue8823": {
+  "p1": 0.0
+ },
+ "pdfjs/issue9243": {
+  "p1": 3.838734567901234
+ },
+ "pdfjs/issue9458": {
+  "p1": 0.24
+ },
+ "pdfjs/issue9972-1": {
+  "p1": 0.2724795640326975
+ },
+ "pdfjs/issue_cff_unsigned_bbox": {
+  "p1": 0.2181818181818182
+ },
+ "pdfjs/js-colors": {
+  "p1": 0.002475737769855417
+ },
+ "pdfjs/knockout_blend_multiply": {
+  "p1": 37.5
+ },
+ "pdfjs/knockout_nested_group_alpha": {
+  "p1": 10.0
+ },
+ "pdfjs/large_jpeg_downscale": {
+  "p1": 0.0
+ },
+ "pdfjs/listbox_actions": {
+  "p1": 0.025582623621839305
+ },
+ "pdfjs/marked_content_letter_spacing": {
+  "p1": 0.32
+ },
+ "pdfjs/multiline_inferred_links": {
+  "p1": 0.0016504918465702779
+ },
+ "pdfjs/multiple-filters-length-zero": {
+  "p1": 0.0
+ },
+ "pdfjs/named_dest_collision_for_editor": {
+  "p1": 0.0
+ },
+ "pdfjs/nested_outline": {
+  "p1": 0.030463363796697132,
+  "p2": 0.040885040885040885,
+  "p3": 0.04569504569504569
+ },
+ "pdfjs/non-embedded-NuptialScript": {
+  "p1": 1.622857142857143
+ },
+ "pdfjs/nonembedded_type1_tounicode": {
+  "p1": 0.2777777777777778
+ },
+ "pdfjs/outlines_se": {
+  "p1": 0.0,
+  "p2": 0.0
+ },
+ "pdfjs/page_with_number_and_link": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pdfjs/perf_codecs_ccitt": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_codecs_legacy_filters": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_images_flate_predictor": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_images_scan_gray": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_patterns_tiling_colored": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_patterns_tiling_images": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_patterns_tiling_uncolored": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_shadings_mesh_patches": {
+  "p1": 0.47286591404238465
+ },
+ "pdfjs/perf_structure_transfer_functions": {
+  "p1": 15.765498118439295
+ },
+ "pdfjs/perf_text_type1": {
+  "p1": 0.0033009836931405558
+ },
+ "pdfjs/perf_transparency_alpha": {
+  "p1": 0.0
+ },
+ "pdfjs/perf_transparency_soft_masks": {
+  "p1": 0.0
+ },
+ "pdfjs/poppler-742-0-fuzzed": {},
+ "pdfjs/poppler-85140-0": {
+  "p1": "missing"
+ },
+ "pdfjs/poppler-90-0-fuzzed": {
+  "p1": 0.12213639664620057,
+  "p2": 0.009902951079421667,
+  "p3": 0.10480623225721265
+ },
+ "pdfjs/poppler-937-0-fuzzed": {},
+ "pdfjs/postscript_type4_many_outputs": {
+  "p1": 9.0
+ },
+ "pdfjs/pr12828": {
+  "p1": 0.07344688717237738
+ },
+ "pdfjs/quadpoints": {
+  "p1": 0.000801667468334135
+ },
+ "pdfjs/rotated": {
+  "p1": 0.0008252459232851389
+ },
+ "pdfjs/signed_verified": {
+  "p1": 0.2007405807880867
+ },
+ "pdfjs/structure_form_xobject_mcid": {
+  "p1": 0.37,
+  "p2": 0.54
+ },
+ "pdfjs/tagged_stamp": {
+  "p1": 0.0008252459232851389
+ },
+ "pdfjs/text_field_own_canvas_calc": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pdfjs/text_layer_arabic_forms": {
+  "p1": 0.09210526315789473
+ },
+ "pdfjs/text_rise_eol_bug": {
+  "p1": 0.004126229616425695
+ },
+ "pdfjs/tiling-pattern-box": {
+  "p1": 0.0
+ },
+ "pdfjs/tiling_pattern_cell_state": {
+  "p1": 0.0
+ },
+ "pdfjs/tiling_patterns_variations": {
+  "p1": 0.0
+ },
+ "pdfjs/tracemonkey": {
+  "p1": 0.0057767214629959734,
+  "p2": 0.00907770515613653,
+  "p3": 0.0008252459232851389
+ },
+ "pdfjs/tracemonkey_annotation_on_page_8": {
+  "p1": 0.0057767214629959734,
+  "p2": 0.00907770515613653,
+  "p3": 0.0008252459232851389
+ },
+ "pdfjs/tracemonkey_freetext": {
+  "p1": 0.0066019673862811115,
+  "p2": 0.00907770515613653,
+  "p3": 0.0008252459232851389
+ },
+ "pdfjs/transfer_maps": {
+  "p1": 13.0
+ },
+ "pdfjs/two_pages": {
+  "p1": 0.01815541031227306,
+  "p2": 0.024757377698554166
+ },
+ "pdfjs/type3_advance": {
+  "p1": 0.1111111111111111
+ },
+ "pdfjs/type4psfunc": {
+  "p1": 0.0
+ },
+ "pdfjs/vertical-text-selection": {
+  "p1": 0.2054794520547945
+ },
+ "pdfjs/xfa_without_dr_fonts": {
+  "p1": 0.0
+ },
+ "pdfjs/xref_command_missing": {
+  "p1": 0.2
+ },
+ "pdfjs/zerowidthline": {
+  "p1": 0.1555234888568222
+ },
+ "pypdf/minimal-document": {
+  "p1": 0.0
+ },
+ "pypdf/002-trivial-libre-office-writer": {
+  "p1": 0.0
+ },
+ "pypdf/pdflatex-image": {
+  "p1": 0.17476350809684144
+ },
+ "pypdf/pdflatex-4-pages": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pypdf/libreoffice-writer-password": {},
+ "pypdf/pdflatex-outline": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pypdf/imagemagick-ASCII85Decode": {
+  "p1": 0.0
+ },
+ "pypdf/imagemagick-CCITTFaxDecode": {
+  "p1": 0.0
+ },
+ "pypdf/imagemagick-images": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pypdf/imagemagick-lzw": {
+  "p1": 0.0
+ },
+ "pypdf/inline-image": {
+  "p1": 0.06814173480840148
+ },
+ "pypdf/GeoTopo-komprimiert": {
+  "p1": 0.0,
+  "p2": 0.018438351771685103,
+  "p3": 0.0
+ },
+ "pypdf/GeoTopo": {
+  "p1": 0.0,
+  "p2": 0.000801667468334135,
+  "p3": 0.0
+ },
+ "pypdf/pdflatex-forms": {
+  "p1": 0.07262164124909223
+ },
+ "pypdf/google-doc-document": {
+  "p1": 0.08289626807377769
+ },
+ "pypdf/libreoffice-form": {
+  "p1": 0.026455026455026457
+ },
+ "pypdf/reportlab-overlay": {
+  "p1": 0.0
+ },
+ "pypdf/mistitled_outlines_example": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pypdf/habibi-oneline-cmap": {
+  "p1": 0.0
+ },
+ "pypdf/habibi-rotated": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pypdf/habibi": {
+  "p1": 0.0
+ },
+ "pypdf/libre-office-link": {
+  "p1": 0.0
+ },
+ "pypdf/unreadablemetadata": {},
+ "pypdf/base64image": {
+  "p1": 0.16193682860349526
+ },
+ "pypdf/grayscale-image": {
+  "p1": 0.29024006296733573
+ },
+ "pypdf/output_with_metadata_pymupdf": {
+  "p1": 0.0024050024050024047
+ },
+ "pypdf/crazyones-pdfa": {
+  "p1": 0.002475737769855417
+ },
+ "pypdf/pdfkit": {
+  "p1": 0.0015995265401441171
+ },
+ "pypdf/cmyk-image": {
+  "p1": 0.0
+ },
+ "pypdf/annotated_pdf": {
+  "p1": 0.8625941959275293
+ },
+ "pypdf/with-attachment": {
+  "p1": 0.0
+ },
+ "pypdf/multicolumn": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pypdf/cropped-rotated-scaled": {
+  "p1": 0.006200396825396825,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "pypdf/wrong-references": {
+  "p1": 0.07615840949174282,
+  "p2": 0.0,
+  "p3": 0.07455507455507455
+ },
+ "pypdf/ocg_map_test": {
+  "p1": 0.0
+ },
+ "pypdf/tagged": {
+  "p1": 0.036789110423314696,
+  "p2": 0.010396922510936763,
+  "p3": 0.0015995265401441171
+ },
+ "pypdf/png-predictors": {
+  "p1": 0.06022408963585435
+ },
+ "pypdf/png-predictors-low-bit-depth": {
+  "p1": 0.1358543417366947,
+  "p2": 0.12324929971988796,
+  "p3": 0.12605042016806722
+ },
+ "pypdf/brotli-predictors": {
+  "p1": 22.13165266106443
+ },
+ "pypdf/javascript-clock": {
+  "p1": 0.0
+ },
+ "pypdf/text-field-appearances": {
+  "p1": 4.061035188486168,
+  "p2": 0.03548557470126098,
+  "p3": 0.03466032877797584
+ },
+ "qpdf/11-pages-with-labels": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "qpdf/11-pages": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "qpdf/V4-clearmeta": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/appearances-2": {
+  "p1": 0.0066019673862811115
+ },
+ "qpdf/appearances-a-more": {
+  "p1": 0.012378688849277083
+ },
+ "qpdf/appearances-a": {
+  "p1": 0.012378688849277083
+ },
+ "qpdf/bad-direct-root": {},
+ "qpdf/bad-xref": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/bad10": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/bad32": {},
+ "qpdf/bad35": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/badlin1": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/button-set-out": {
+  "p1": 0.16174820096388723
+ },
+ "qpdf/c-linearized": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/c-new-stream": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/c-no-options": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/c-qdf": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/choice-huge-bbox": {
+  "p1": 0.3837393543275896
+ },
+ "qpdf/collate-even": {
+  "p1": 0.04208754208754208,
+  "p2": 0.02805836139169473,
+  "p3": 0.030534099161550143
+ },
+ "qpdf/damaged-stream": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/dangling-bad-xref-dangling-out": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/digitally-signed": {
+  "p1": 0.03466032877797584
+ },
+ "qpdf/duplicate-page-inherited-1-fixed": {
+  "p1": 0.023932131775269032,
+  "p2": 0.024757377698554166
+ },
+ "qpdf/empty-decode-parms": {
+  "p1": 0.0
+ },
+ "qpdf/empty-stream-compressed": {
+  "p1": 0.0
+ },
+ "qpdf/empty": {},
+ "qpdf/enc-R2,V1,O=master": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/enc-XI-R6,V5,U=view,attachments,cleartext-metadata": {},
+ "qpdf/enc-XI-attachments-base": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/enc-XI-base": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/enc-base": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/encrypt-indirect-o": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/encrypted-positive-P": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/encrypted-with-images": {
+  "p1": 0.0,
+  "p2": 0.0
+ },
+ "qpdf/extensions-adbe": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/extensions-other": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/fax-decode-parms": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 1.1063829787234043
+ },
+ "qpdf/field-resource-conflict": {
+  "p1": 0.0
+ },
+ "qpdf/field-types": {
+  "p1": 0.15927246319403182
+ },
+ "qpdf/fields-split-1": {
+  "p1": 0.07179639532580709
+ },
+ "qpdf/filter-abbreviation": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/form-fields-and-annotations-shared": {
+  "p1": 0.07179639532580709,
+  "p2": 0.029708853238265005,
+  "p3": 0.029708853238265005
+ },
+ "qpdf/form-xobjects-no-resources": {
+  "p1": 0.09160229748465043
+ },
+ "qpdf/form-xobjects-out": {
+  "p1": 0.05694196870667459,
+  "p2": "size",
+  "p3": 0.03961180431768667
+ },
+ "qpdf/form-xobjects-some-resources2": {
+  "p1": 0.07014590347923681
+ },
+ "qpdf/fx-overlay-59": {
+  "p1": 0.11635967518320459,
+  "p2": "size",
+  "p3": 0.16587443058031293
+ },
+ "qpdf/fxo-green": {
+  "p1": 0.06436918201624084,
+  "p2": 0.04621377170396779,
+  "p3": 0.057767214629959734
+ },
+ "qpdf/gen1-no-dangling": {
+  "p1": 0.0033009836931405558
+ },
+ "qpdf/global": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/good17": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/good21": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/good3": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/image-real-width": {},
+ "qpdf/incremental-3": {
+  "p1": 0.13699082326533307
+ },
+ "qpdf/indirect-decode-parms-out": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/indirect-filter-out-1": {
+  "p1": 0.0
+ },
+ "qpdf/indirect-filter": {
+  "p1": 0.0,
+  "p2": 0.0
+ },
+ "qpdf/inline-image-colorspace-lookup-out": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/inline-image-colorspace-lookup": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/inspect": {
+  "p1": "missing"
+ },
+ "qpdf/issue-141a": {},
+ "qpdf/issue-148": {},
+ "qpdf/issue-150": {},
+ "qpdf/issue-1688a": {
+  "p1": 0.0
+ },
+ "qpdf/issue-1688b": {
+  "p1": 0.0
+ },
+ "qpdf/issue-1688c": {
+  "p1": 0.0
+ },
+ "qpdf/issue-335a": {},
+ "qpdf/issue-5fxp": {
+  "p1": 0.0
+ },
+ "qpdf/issue-m6ghc": {},
+ "qpdf/issue-qm2v": {
+  "p1": 0.0
+ },
+ "qpdf/job-json-underlay-overlay": {
+  "p1": 0.11801016702977488,
+  "p2": 0.09407803525450585,
+  "p3": 0.06271869016967056
+ },
+ "qpdf/lin1": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/lin4": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/lin6": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/lin7": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/manual-appearances-out": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "qpdf/manual-appearances-print-out": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "qpdf/manual-qpdf-json": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/merge-dot-implicit-ranges": {
+  "p1": 0.023932131775269032,
+  "p2": 0.023932131775269032
+ },
+ "qpdf/merge-three-files-1": {
+  "p1": 0.023932131775269032,
+  "p2": 0.024757377698554166,
+  "p3": 0.029708853238265005
+ },
+ "qpdf/minimal-1": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/minimal-linearize-pass1": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/minimal-signed-restrictions-removed": {
+  "p1": 0.027233115468409588,
+  "p2": 0.0033009836931405558
+ },
+ "qpdf/need-appearances-more-out": {
+  "p1": 0.43490460157126826
+ },
+ "qpdf/need-appearances-utf8": {
+  "p1": 0.4530600118835413
+ },
+ "qpdf/need-appearances": {
+  "p1": 0.43490460157126826
+ },
+ "qpdf/nested-form-xobjects-inline-images-ii-some": {
+  "p1": 0.09160229748465043
+ },
+ "qpdf/nested-form-xobjects": {
+  "p1": 0.09160229748465043
+ },
+ "qpdf/newline-before-endstream-qdf": {
+  "p1": 0.023932131775269032,
+  "p2": 0.023932131775269032,
+  "p3": 0.023932131775269032
+ },
+ "qpdf/numeric-and-string-3": {
+  "p1": 0.0486895094738232
+ },
+ "qpdf/object-stream": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/outlines-split-01-10": {
+  "p1": 0.024757377698554166,
+  "p2": 0.04291278801082722,
+  "p3": 0.025582623621839305
+ },
+ "qpdf/outlines-split-11-20": {
+  "p1": 0.04291278801082722,
+  "p2": 0.06024295239981514,
+  "p3": 0.044563279857397504
+ },
+ "qpdf/outlines-with-old-root-dests": {
+  "p1": 0.012378688849277083,
+  "p2": 0.03300983693140556,
+  "p3": 0.014854426619132503
+ },
+ "qpdf/overlay-copy-annotations-p5": {
+  "p1": 0.09985475671750181
+ },
+ "qpdf/overlay-copy-annotations": {
+  "p1": 0.12873836403248168,
+  "p2": "size",
+  "p3": 0.11140819964349377
+ },
+ "qpdf/page_api_1": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "qpdf/pound-in-name": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/qpdf-ctest-44-45": {
+  "p1": 0.024757377698554166
+ },
+ "qpdf/qpdfjob-ctest1": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/qstream": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/recover-xref-stream": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/remove-info-no-moddate": {
+  "p1": 0.023932131775269032,
+  "p2": 0.04208754208754208,
+  "p3": 0.024757377698554166
+ },
+ "qpdf/resource-from-dr": {
+  "p1": 0.4018947646398627
+ },
+ "qpdf/rotated-shared-annotations-1": {
+  "p1": 0.019805902158843335,
+  "p2": 0.029708853238265005,
+  "p3": 0.029708853238265005
+ },
+ "qpdf/shared-font-xobject-split-4": {
+  "p1": 0.029708853238265005
+ },
+ "qpdf/shared-form-split-2": {
+  "p1": 0.0
+ },
+ "qpdf/shared-form-xobject-split-1": {
+  "p1": 0.0
+ },
+ "qpdf/shared-split-09-10": {
+  "p1": 0.027233115468409588,
+  "p2": 0.04291278801082722
+ },
+ "qpdf/split-exp-1": {
+  "p1": 0.0
+ },
+ "qpdf/split-nntree-out": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/test76": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/test80a1": {
+  "p1": 0.00825245923285139
+ },
+ "qpdf/test80a2": {
+  "p1": 0.01567967254241764
+ },
+ "qpdf/test80b1": {
+  "p1": 0.03135934508483528
+ },
+ "qpdf/tokens": {
+  "p1": 0.023932131775269032,
+  "p2": 0.023106885851983894,
+  "p3": 0.0
+ },
+ "qpdf/unreferenced-dropped": {
+  "p1": 0.023932131775269032
+ },
+ "qpdf/unrotated": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 0.0
+ },
+ "qpdf/unsupported-optimization": {
+  "p1": 0.023254075692016377
+ },
+ "qpdf/utf16le": {
+  "p1": 0.023932131775269032
+ },
+ "broken/22060_A1_01_Plans.badxref": {
+  "p1": 0.001600640256102441
+ },
+ "broken/22060_A1_01_Plans.truncated": {},
+ "broken/bitmap-stripe-single-no-end-of-stripe.badxref": {
+  "p1": 0.0
+ },
+ "broken/bitmap-stripe-single-no-end-of-stripe.truncated": {},
+ "broken/bitmap-symbol-textbottomlefttranspose.badxref": {
+  "p1": 0.0
+ },
+ "broken/bitmap-symbol-textbottomlefttranspose.truncated": {},
+ "broken/bitmap-symbol-texthuffrefinecustomsize.badxref": {
+  "p1": 0.0
+ },
+ "broken/bitmap-symbol-texthuffrefinecustomsize.truncated": {},
+ "broken/bitmap-template3-customat.badxref": {
+  "p1": 0.0
+ },
+ "broken/bitmap-template3-customat.truncated": {},
+ "broken/bug1771477.badxref": {
+  "p1": 0.0
+ },
+ "broken/bug1771477.truncated": {},
+ "broken/bug1851498.badxref": {
+  "p1": 0.0008252459232851389
+ },
+ "broken/bug1851498.truncated": {
+  "p1": 0.0
+ },
+ "broken/bug1865341.badxref": {
+  "p1": 0.0
+ },
+ "broken/bug1865341.truncated": {
+  "p1": 0.0
+ },
+ "broken/bug1898053_minimal.badxref": {
+  "p1": 0.0
+ },
+ "broken/bug1898053_minimal.truncated": {
+  "p1": 0.0
+ },
+ "broken/bug2099432_w2.badxref": {},
+ "broken/bug2099432_w2.truncated": {},
+ "broken/bug864847.badxref": {
+  "p1": 0.72
+ },
+ "broken/bug864847.truncated": {},
+ "broken/glyph_accent.badxref": {
+  "p1": 0.64
+ },
+ "broken/glyph_accent.truncated": {},
+ "broken/issue11045.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue11045.truncated": {},
+ "broken/issue11740_reduced.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue11740_reduced.truncated": {},
+ "broken/issue14048.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue14048.truncated": {},
+ "broken/issue14165.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue14165.truncated": {},
+ "broken/issue14497.badxref": {
+  "p1": 0.0001991516141238325
+ },
+ "broken/issue14497.truncated": {
+  "p1": 0.0001991516141238325
+ },
+ "broken/issue15893_reduced.badxref": {},
+ "broken/issue15893_reduced.truncated": {},
+ "broken/issue16316.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue16316.truncated": {},
+ "broken/issue17679.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue17679.truncated": {},
+ "broken/issue17871_top_right.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue17871_top_right.truncated": {},
+ "broken/issue18768_narrow_space_font.badxref": {
+  "p1": 0.0008252459232851389
+ },
+ "broken/issue18768_narrow_space_font.truncated": {},
+ "broken/issue19326.badxref": {
+  "p1": 0.7575757575757576
+ },
+ "broken/issue19326.truncated": {},
+ "broken/issue19954_reduced.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue19954_reduced.truncated": {},
+ "broken/issue20294_reduced.badxref": {
+  "p1": 1.5833333333333335
+ },
+ "broken/issue20294_reduced.truncated": {},
+ "broken/issue22626.badxref": {
+  "p1": 0.0033009836931405558
+ },
+ "broken/issue22626.truncated": {},
+ "broken/issue2761.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue2761.truncated": {},
+ "broken/issue5734.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue5734.truncated": {},
+ "broken/issue5751.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue5751.truncated": {},
+ "broken/issue8795_reduced.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue8795_reduced.truncated": {},
+ "broken/issue8823.badxref": {
+  "p1": 0.0
+ },
+ "broken/issue8823.truncated": {
+  "p1": 0.0
+ },
+ "broken/multiline_inferred_links.badxref": {
+  "p1": 0.0016504918465702779
+ },
+ "broken/multiline_inferred_links.truncated": {},
+ "broken/named_dest_collision_for_editor.badxref": {
+  "p1": 0.0
+ },
+ "broken/named_dest_collision_for_editor.truncated": {},
+ "broken/perf_images_flate_predictor.badxref": {
+  "p1": 0.0
+ },
+ "broken/perf_images_flate_predictor.truncated": {},
+ "broken/perf_patterns_tiling_colored.badxref": {
+  "p1": 0.0
+ },
+ "broken/perf_patterns_tiling_colored.truncated": {},
+ "broken/perf_shadings_mesh_patches.badxref": {
+  "p1": 0.47286591404238465
+ },
+ "broken/perf_shadings_mesh_patches.truncated": {},
+ "broken/perf_transparency_alpha.badxref": {
+  "p1": 0.0
+ },
+ "broken/perf_transparency_alpha.truncated": {},
+ "broken/poppler-85140-0.truncated": {},
+ "broken/tracemonkey_annotation_on_page_8.badxref": {
+  "p1": 0.0057767214629959734,
+  "p2": 0.00907770515613653,
+  "p3": 0.0008252459232851389
+ },
+ "broken/tracemonkey_annotation_on_page_8.truncated": {},
+ "broken/zerowidthline.badxref": {
+  "p1": 0.1555234888568222
+ },
+ "broken/zerowidthline.truncated": {}
+}

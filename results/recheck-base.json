@@ -1,0 +1,137 @@
+{
+ "broken/issue20294_reduced.badxref": {
+  "p1": 1.5833333333333335
+ },
+ "pdfjs/Brotli-Prototype-FileA": {
+  "p1": "missing",
+  "p2": "missing",
+  "p3": "missing"
+ },
+ "pdfjs/annotation-polyline-polygon-without-appearance": {
+  "p1": 1.0285393618726952
+ },
+ "pdfjs/annotation_shading_ctm": {
+  "p1": 55.04
+ },
+ "pdfjs/axial_shading_pattern_matrix": {
+  "p1": 21.866666666666667
+ },
+ "pdfjs/bug1050040": {
+  "p1": 1.52
+ },
+ "pdfjs/bug1671312_ArialNarrow": {
+  "p1": 8.16
+ },
+ "pdfjs/bug1947248_forms": {
+  "p1": "size"
+ },
+ "pdfjs/bug1947248_text": {
+  "p1": "size"
+ },
+ "pdfjs/cidfont_cmap_overflow": {
+  "p1": 1.44
+ },
+ "pdfjs/issue11242_reduced": {
+  "p1": 7.199999999999999
+ },
+ "pdfjs/issue12337": {
+  "p1": 7.432990031029246,
+  "p2": 0.00907770515613653,
+  "p3": 0.0008252459232851389
+ },
+ "pdfjs/issue12418_reduced": {
+  "p1": 15.4
+ },
+ "pdfjs/issue13242": {
+  "p1": 2.583774250440917
+ },
+ "pdfjs/issue13343": {
+  "p1": 6.12,
+  "p2": 10.48
+ },
+ "pdfjs/issue15977_reduced": {
+  "p1": 13.96
+ },
+ "pdfjs/issue18768_stateful_spacing": {
+  "p1": 1.72
+ },
+ "pdfjs/issue20294_reduced": {
+  "p1": 1.5833333333333335
+ },
+ "pdfjs/issue22720": {
+  "p1": 5.442496864065491
+ },
+ "pdfjs/issue4260_reduced": {
+  "p1": 13.597883597883598
+ },
+ "pdfjs/issue4722": {
+  "p1": 10.96
+ },
+ "pdfjs/issue5291": {
+  "p1": 2.2800000000000002
+ },
+ "pdfjs/issue5747": {
+  "p1": 2.0282570521804972
+ },
+ "pdfjs/issue5801": {
+  "p1": 10.30438842203548
+ },
+ "pdfjs/issue7200": {
+  "p1": 1.3740580407247074
+ },
+ "pdfjs/issue9243": {
+  "p1": 3.838734567901234
+ },
+ "pdfjs/knockout_blend_multiply": {
+  "p1": 37.5
+ },
+ "pdfjs/knockout_nested_group_alpha": {
+  "p1": 10.0
+ },
+ "pdfjs/non-embedded-NuptialScript": {
+  "p1": 1.622857142857143
+ },
+ "pdfjs/perf_structure_transfer_functions": {
+  "p1": 15.765498118439295
+ },
+ "pdfjs/poppler-85140-0": {
+  "p1": "missing"
+ },
+ "pdfjs/postscript_type4_many_outputs": {
+  "p1": 9.0
+ },
+ "pdfjs/transfer_maps": {
+  "p1": 13.0
+ },
+ "pypdf/brotli-predictors": {
+  "p1": 22.13165266106443
+ },
+ "pypdf/text-field-appearances": {
+  "p1": 4.061035188486168,
+  "p2": 0.03548557470126098,
+  "p3": 0.03466032877797584
+ },
+ "qpdf/fax-decode-parms": {
+  "p1": 0.0,
+  "p2": 0.0,
+  "p3": 1.1063829787234043
+ },
+ "qpdf/form-xobjects-out": {
+  "p1": 0.05694196870667459,
+  "p2": "size",
+  "p3": 0.03961180431768667
+ },
+ "qpdf/fx-overlay-59": {
+  "p1": 0.11635967518320459,
+  "p2": "size",
+  "p3": 0.16587443058031293
+ },
+ "qpdf/inspect": {
+  "p1": "missing"
+ },
+ "qpdf/overlay-copy-annotations": {
+  "p1": 0.12873836403248168,
+  "p2": "size",
+  "p3": 0.11140819964349377
+ }
+}

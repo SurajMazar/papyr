@@ -15,7 +15,7 @@ what a browser needs, and contribute fixes upstream.
 | **1. Core crate** (in progress) | `papyr-core` over hayro: open, page count, page sizes, render, typed errors, limits, cancellation; per-document render cache | Same corpus numbers as the spike through papyr's own API; 24 hours of fuzzing, no crashes | 3 wks |
 | **2. Text** ✓ (target met; gaps below) | Text extraction in `papyr-core` (a `papyr-text` crate would need the document's internals): a hayro device that collects glyph runs into `getTextContent`-shaped items; spacing, right-to-left text, character boxes | Text similarity ≥ 0.98 against pdf.js on the text-bearing corpus | 4 wks |
 | **3. Browser package** (in progress) | wasm bindings, module-worker host, TypeScript API, `papyr/compat`, text-layer helper, fonts and CMaps loaded lazily | The demo viewer runs in Chrome, Firefox and Safari; first download under 1 MB brotli | 4 wks |
-| **4. Upstream gaps** | Knockout and isolated groups, transfer functions, shading extents: issues and pull requests to hayro | Each gap fixed upstream or documented in papyr | 4 wks, alongside 2–3 |
+| **4. Upstream gaps** (audited; one fix ready) | Knockout and isolated groups, transfer functions, shading extents: issues and pull requests to hayro | Each gap fixed upstream or documented in papyr | 4 wks, alongside 2–3 |
 | **5. Hardening** | Nightly fuzzing, memory caps, worker recycling, browser benchmarks against pdf.js | Benchmark table in the README; no open crash bugs | 3 wks |
 | **6. Release 0.1** | Publish the crates and the npm package, host the demo | Published | 1 wk |
 
@@ -144,3 +144,31 @@ replaces them.
   the committed build; the first page is slower than PDF.js because the
   worker compiles the wasm on open (streaming compile and caching the
   compiled module are the next things to try).
+
+## Phase 4 status (2026-12-15)
+
+- **Audit:** the 43 spike pages where hayro did not match pdf.js, and the
+  files where papyr loses text, against hayro `main` (`7bf0106`). `main`
+  renders those 43 pages exactly as 0.10.0 does. Every gap is classified
+  in [upstream/README.md](upstream/README.md), with hayro's own rules
+  deciding what is a bug: most remaining differences are pdf.js heuristics
+  for broken files, deliberate choices in hayro, or optional behaviour.
+- **Fixed, not yet sent upstream:** non-isolated groups without an effect
+  of their own were drawn as isolated, so a multiply-blended highlight
+  covered its text (`issue13242`). The fix skips the layer for those
+  groups. On the whole corpus it changes one page, to a match, and leaves
+  625 unchanged; no speed change. Draft PR:
+  [upstream/hayro-pass-through-groups.md](upstream/hayro-pass-through-groups.md).
+- **Drafted, not opened:** an issue for non-isolated groups with effects
+  and knockout groups, which need layer support in vello_cpu.
+- **papyr stays on hayro 0.10.0** from crates.io until the fix is merged
+  and released; `scripts/recheck.py` measures any hayro build on the
+  corpus.
+- **Text:** papyr loses 1,793 of 168,097 non-space characters (1.1%)
+  against pdf.js; over half are in two files where pdf.js's own output is
+  junk. The rest are pdf.js heuristics (GBK in simple fonts, unfiltered
+  ToUnicode streams, symbolic TrueType names), not hayro bugs.
+- **For papyr itself:** drawing markup annotations (highlight, underline,
+  strike-out) that have no appearance stream, from `/QuadPoints` and `/C`,
+  as pdf.js does. Two corpus pages need it, and highlights matter in
+  document review.
