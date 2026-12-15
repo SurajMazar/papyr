@@ -264,13 +264,13 @@ fn type3_glyph_recursing_through_page_resources_finishes() {
 // returns for the same content. The test PDFs use standard fonts, which only
 // the `embed` feature provides.
 
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn text_of(content: &str) -> papyr_core::TextContent {
     open(testing::text_pdf(content)).text(0).unwrap()
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn text_item_has_pdfjs_geometry() {
     let t = text_of("BT /F1 12 Tf 10 50 Td (Hello) Tj ET");
     assert_eq!(t.items.len(), 1);
@@ -292,7 +292,7 @@ fn text_item_has_pdfjs_geometry() {
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn a_new_line_ends_the_item_before_it() {
     let t = text_of("BT /F1 12 Tf 10 70 Td (one) Tj 0 -14 Td (two) Tj ET");
     let parts: Vec<_> = t
@@ -305,7 +305,7 @@ fn a_new_line_ends_the_item_before_it() {
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn gaps_become_spaces_by_size() {
     // A kern under 0.102 em joins; 0.3 em is a space inside the item; 2 em
     // is a separate " " item.
@@ -316,21 +316,21 @@ fn gaps_become_spaces_by_size() {
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn space_without_unicode_still_separates_words() {
     let t = text_of("BT /F2 10 Tf 10 50 Td (Words that count) Tj ET");
     assert_eq!(t.to_plain(), "Words that count");
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn fill_and_stroke_text_is_extracted_once() {
     let t = text_of("BT /F1 12 Tf 2 Tr 10 50 Td (Twice) Tj ET");
     assert_eq!(t.to_plain(), "Twice");
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn invisible_text_is_extracted() {
     // Render mode 3 is how OCR layers hide their text.
     let t = text_of("BT /F1 12 Tf 3 Tr 10 50 Td (Hidden) Tj ET");
@@ -338,14 +338,14 @@ fn invisible_text_is_extracted() {
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn text_outside_the_page_is_dropped() {
     let t = text_of("BT /F1 12 Tf 10 50 Td (In) Tj 500 0 Td (Out) Tj ET");
     assert_eq!(t.to_plain().trim(), "In");
 }
 
 #[test]
-#[cfg(feature = "embed")]
+#[cfg(feature = "embed-fonts")]
 fn a_font_change_starts_a_new_item() {
     let t = text_of("BT /F1 12 Tf 10 50 Td (Big) Tj /F1 8 Tf (small) Tj ET");
     let texts: Vec<_> = t.items.iter().map(|i| i.text.as_str()).collect();
@@ -357,4 +357,68 @@ fn page_without_text_has_no_items() {
     let doc = open(testing::minimal_pdf(&[(100.0, 100.0)]));
     assert!(doc.text(0).unwrap().items.is_empty());
     assert!(matches!(doc.text(1), Err(Error::PageOutOfRange { .. })));
+}
+
+// Fonts supplied at run time.
+
+#[test]
+fn every_standard_font_is_found_by_its_postscript_name() {
+    for font in papyr_core::STANDARD_FONTS {
+        let name = font.postscript_name();
+        let found = papyr_core::standard_font(name).expect(name);
+        assert_eq!(found.postscript_name(), name);
+    }
+    assert!(papyr_core::standard_font("Arial").is_none());
+}
+
+#[test]
+#[cfg(not(feature = "embed-fonts"))]
+fn missing_fonts_are_reported_then_used_once_supplied() {
+    let mut doc = open(testing::text_pdf("BT /F1 12 Tf 10 50 Td (Hello) Tj ET"));
+    let needs = doc.needs(0).unwrap();
+    let fonts: Vec<_> = needs.fonts.iter().map(|f| f.postscript_name()).collect();
+    assert_eq!(fonts, ["Helvetica"]);
+    assert!(needs.cmaps.is_empty());
+    // Without the font, hayro draws no glyphs, so there is no text either.
+    assert_eq!(doc.text(0).unwrap().to_plain(), "");
+    let blank = doc.render(0, &scale(1.0)).unwrap();
+
+    let helvetica = include_bytes!("../../../assets/fonts/Helvetica.pfb").to_vec();
+    doc.add_font(papyr_core::StandardFont::Helvetica, helvetica);
+    assert!(doc.needs(0).unwrap().is_empty());
+    assert_eq!(doc.text(0).unwrap().to_plain(), "Hello");
+    // The cache was reset, so the page is drawn again with the font.
+    assert_ne!(doc.render(0, &scale(1.0)).unwrap(), blank);
+}
+
+#[test]
+#[cfg(feature = "embed-fonts")]
+fn no_fonts_are_needed_when_they_are_built_in() {
+    let doc = open(testing::text_pdf("BT /F1 12 Tf 10 50 Td (Hello) Tj ET"));
+    assert!(doc.needs(0).unwrap().fonts.is_empty());
+}
+
+#[test]
+fn view_box_is_the_visible_area_in_user_space() {
+    let doc = open(minimal_pdf(&[(200.0, 100.0)]));
+    assert_eq!(doc.page(0).unwrap().view_box, [0.0, 0.0, 200.0, 100.0]);
+}
+
+#[test]
+#[cfg(not(feature = "embed-cmaps"))]
+fn missing_cmaps_are_reported_then_used_once_supplied() {
+    let mut doc = open(testing::text_pdf("BT /F3 12 Tf 10 50 Td <B0A1> Tj ET"));
+    let needs = doc.needs(0).unwrap();
+    assert!(needs.cmaps.contains(&"GBK-EUC-H"), "{needs:?}");
+    for name in needs.cmaps {
+        let path = format!(
+            "{}/../../assets/cmaps/{name}.cmap",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        assert!(doc.add_cmap(name, std::fs::read(path).unwrap()));
+    }
+    // A CMap may build on another, so ask until nothing is missing.
+    let needs = doc.needs(0).unwrap();
+    assert!(needs.cmaps.is_empty(), "{needs:?}");
+    assert!(!doc.add_cmap("Not-A-CMap", vec![]));
 }

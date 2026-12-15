@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>papyr vs PDF.js</title>
+<pre id="out">running…</pre>
+<script type="module">
+// Renders every page of ?file= with papyr and with PDF.js in this browser,
+// each into an off-screen canvas at ?scale= (default 1.5), one page at a
+// time, and reports the times. PDF.js comes from the spike's reference
+// harness (spike/ref-js), so run `npm ci` there first.
+const dist = new URLSearchParams(location.search).get("dist") ?? "dist";
+const { openDocument } = await import(`../${dist}/index.js`);
+import * as pdfjs from "../../../spike/ref-js/node_modules/pdfjs-dist/build/pdf.mjs";
+pdfjs.GlobalWorkerOptions.workerSrc = new URL("../../../spike/ref-js/node_modules/pdfjs-dist/build/pdf.worker.mjs", import.meta.url).href;
+
+const params = new URLSearchParams(location.search);
+const file = params.get("file");
+const scale = Number(params.get("scale") ?? 1.5);
+const data = new Uint8Array(await (await fetch(file)).arrayBuffer());
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+
+async function papyr() {
+  const t0 = performance.now();
+  const doc = await openDocument(data.slice());
+  const open = performance.now() - t0;
+  const pages = [];
+  const canvas = document.createElement("canvas");
+  for (let n = 1; n <= doc.pageCount; n++) {
+    const t = performance.now();
+    await doc.renderToCanvas(n, canvas, { scale });
+    pages.push(performance.now() - t);
+  }
+  doc.destroy();
+  return { open, first: pages[0], rest: median(pages.slice(1)), total: performance.now() - t0, pages: pages.length };
+}
+
+async function pdfJs() {
+  const t0 = performance.now();
+  const task = pdfjs.getDocument({ data: data.slice(), verbosity: 0 });
+  const doc = await task.promise;
+  const open = performance.now() - t0;
+  const pages = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const t = performance.now();
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+    pages.push(performance.now() - t);
+  }
+  await task.destroy();
+  return { open, first: pages[0], rest: median(pages.slice(1)), total: performance.now() - t0, pages: pages.length };
+}
+
+const result = { file, scale, papyr: await papyr(), pdfjs: await pdfJs() };
+// A second run of each, with caches warm (the wasm compiled, PDF.js's worker loaded).
+result.papyrWarm = await papyr();
+result.pdfjsWarm = await pdfJs();
+document.getElementById("out").textContent = JSON.stringify(result, null, 2);
+window.benchResult = result;
+</script>

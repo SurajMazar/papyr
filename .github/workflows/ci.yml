@@ -48,7 +48,31 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build -p papyr-core --target wasm32-unknown-unknown --release
+      - run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Install wasm-opt and brotli
+        run: sudo apt-get update && sudo apt-get install -y binaryen brotli
+      - run: scripts/build_wasm.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - working-directory: packages/papyr
+        run: npm ci
+      - working-directory: packages/papyr
+        run: npm run typecheck && npm run build
+      - name: First download stays under 1 MB brotli
+        working-directory: packages/papyr
+        run: node scripts/check_size.mjs 1000000
+      - working-directory: packages/papyr
+        run: npx playwright install --with-deps chromium firefox webkit
+      # The corpus-based tests skip themselves here; the fixtures still cover
+      # opening, rendering, lazy assets, passwords, time-outs and compat.
+      - working-directory: packages/papyr
+        run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: packages/papyr/test-results
 
   fuzz:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

@@ -14,7 +14,7 @@ what a browser needs, and contribute fixes upstream.
 | **0. Spike** ✓ | Corpus, pdf.js reference harness, hayro, PDFium, lopdf and pdf-rs measured | ADR-0001 | done |
 | **1. Core crate** (in progress) | `papyr-core` over hayro: open, page count, page sizes, render, typed errors, limits, cancellation; per-document render cache | Same corpus numbers as the spike through papyr's own API; 24 hours of fuzzing, no crashes | 3 wks |
 | **2. Text** ✓ (target met; gaps below) | Text extraction in `papyr-core` (a `papyr-text` crate would need the document's internals): a hayro device that collects glyph runs into `getTextContent`-shaped items; spacing, right-to-left text, character boxes | Text similarity ≥ 0.98 against pdf.js on the text-bearing corpus | 4 wks |
-| **3. Browser package** | wasm bindings, module-worker host, TypeScript API, `papyr/compat`, text-layer helper, fonts and CMaps loaded lazily | The demo viewer runs in Chrome, Firefox and Safari; first download under 1 MB brotli | 4 wks |
+| **3. Browser package** (in progress) | wasm bindings, module-worker host, TypeScript API, `papyr/compat`, text-layer helper, fonts and CMaps loaded lazily | The demo viewer runs in Chrome, Firefox and Safari; first download under 1 MB brotli | 4 wks |
 | **4. Upstream gaps** | Knockout and isolated groups, transfer functions, shading extents: issues and pull requests to hayro | Each gap fixed upstream or documented in papyr | 4 wks, alongside 2–3 |
 | **5. Hardening** | Nightly fuzzing, memory caps, worker recycling, browser benchmarks against pdf.js | Benchmark table in the README; no open crash bugs | 3 wks |
 | **6. Release 0.1** | Publish the crates and the npm package, host the demo | Published | 1 wk |
@@ -90,3 +90,56 @@ replaces them.
   lazily, the worker must load the standard fonts a page uses before
   extracting its text.
 
+
+## Phase 3 status (2026-12-15)
+
+- **Done:**
+  - `crates/papyr-wasm`: wasm-bindgen bindings with typed error names.
+  - `packages/papyr`:
+    - a module-worker host that runs one request at a time, with a time
+      limit per request; on a time-out or an engine trap it replaces the
+      worker and reopens the document;
+    - the TypeScript API (`openDocument`, `getPage`, `getViewport`,
+      `render`, `renderToCanvas`, `getTextContent`, `AbortSignal`
+      cancelling);
+    - `papyr/compat` for PDF.js-style code (`getDocument`, `getPage`,
+      `getViewport`, `render`, `getTextContent`, PDF.js's error classes);
+    - a text-layer helper ported from PDF.js;
+    - a demo viewer and a benchmark page against PDF.js.
+  - Fonts and CMaps load on demand: `Document::needs(page)` lists the
+    standard fonts and predefined CMaps a page uses that the file does not
+    hold, and the worker fetches them from `dist/fonts/*.pfb` and
+    `dist/cmaps/*.cmap`. The CMaps are regenerated from hayro-cmap's
+    bundle as text CMaps by `tools/gen-cmaps`, which checks every one
+    round-trips.
+  - The viewport port matches PDF.js's `getViewport` on all 240
+    combinations of view box, rotation, scale, offset and flip tried.
+- **Size:** the first download (API, worker, wasm) is 0.88 MB brotli,
+  under the 1 MB budget; CI fails above it. Fonts are 20–40 KB each and
+  CMaps up to 75 KB each, fetched only when a page needs them.
+- **Build:** wasm SIMD is on (`.cargo/config.toml`). The rasteriser,
+  geometry and image-decoding crates are built at `opt-level = 3`, the
+  rest at `"z"`.
+- **Browser tests** (`npx playwright test`, 11 tests): all pass in the
+  installed Chrome with the all-`"z"` build. Firefox and WebKit have not
+  run locally: Playwright's browser downloads timed out. CI runs all
+  three.
+- **Speed in Chrome**, PDF.js 6.5 in the same browser, ms (one run each;
+  this machine was low on memory, so treat it as a first look):
+
+  | File | Engine | Open | First page | Later pages (median) |
+  |---|---|---|---|---|
+  | tracemonkey (14 pp, text) | papyr, all `"z"` | 19 | 86 | 35 |
+  | | papyr, `-O3` + SIMD | 23 | 59 | 15 |
+  | | PDF.js | 67 | 44 | 18 |
+  | TAMReview (23 pp, text) | papyr, `-O3` + SIMD | 24 | 68 | 9 |
+  | | PDF.js | 66 | 60 | 17 |
+  | alphatrans (1 p, images) | papyr, `-O3` + SIMD | 22 | 51 | – |
+  | | PDF.js | 65 | 25 | – |
+
+  The committed build (`opt-level = 3` only for the rasteriser crates) has
+  not been benchmarked yet: the machine slept through the run.
+- **Still to do:** run the tests in Firefox and Safari (CI); benchmark
+  the committed build; the first page is slower than PDF.js because the
+  worker compiles the wasm on open (streaming compile and caching the
+  compiled module are the next things to try).

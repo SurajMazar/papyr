@@ -40,7 +40,8 @@ fn pdf_with(pages: &[(f32, f32)], extra: impl Fn(usize) -> Option<String>) -> Ve
 /// A one-page PDF (200 x 100 pt) whose content stream is `content`, with two
 /// fonts in its resources: `/F1` is Helvetica (WinAnsi), and `/F2` is
 /// Times-Roman with code 32 remapped to `.notdef`, so its spaces have no
-/// Unicode.
+/// Unicode. `/F3` is a Chinese font that is not embedded and is encoded
+/// with the predefined `GBK-EUC-H` CMap (`<B0A1>` is 啊).
 pub fn text_pdf(content: &str) -> Vec<u8> {
     let mut stream = format!("<< /Length {} >>\nstream\n", content.len()).into_bytes();
     stream.extend_from_slice(content.as_bytes());
@@ -49,13 +50,24 @@ pub fn text_pdf(content: &str) -> Vec<u8> {
         b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
         b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R \
-           /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>"
+           /Resources << /Font << /F1 5 0 R /F2 6 0 R /F3 7 0 R >> >> >>"
             .to_vec(),
         stream,
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
             .to_vec(),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman \
            /Encoding << /Type /Encoding /Differences [32 /.notdef] >> >>"
+            .to_vec(),
+        b"<< /Type /Font /Subtype /Type0 /BaseFont /STSong-Light /Encoding /GBK-EUC-H \
+           /DescendantFonts [8 0 R] >>"
+            .to_vec(),
+        b"<< /Type /Font /Subtype /CIDFontType0 /BaseFont /STSong-Light \
+           /CIDSystemInfo << /Registry (Adobe) /Ordering (GB1) /Supplement 4 >> \
+           /FontDescriptor 9 0 R /DW 1000 >>"
+            .to_vec(),
+        b"<< /Type /FontDescriptor /FontName /STSong-Light /Flags 6 \
+           /FontBBox [0 -200 1000 900] /ItalicAngle 0 /Ascent 880 /Descent -120 \
+           /CapHeight 880 /StemV 80 >>"
             .to_vec(),
     ])
 }

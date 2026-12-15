@@ -28,12 +28,18 @@
 #![warn(missing_docs)]
 
 mod bidi;
+mod cmaps;
 mod document;
 mod error;
+mod fonts;
 mod text;
 
-pub use document::{Bitmap, CancelToken, Document, Limits, OpenOptions, PageInfo, RenderOptions};
+pub use cmaps::PREDEFINED_CMAPS;
+pub use document::{
+    Bitmap, CancelToken, Document, Limits, Needs, OpenOptions, PageInfo, RenderOptions,
+};
 pub use error::{Error, Limit, Result};
+pub use fonts::{STANDARD_FONTS, StandardFont, standard_font};
 pub use text::{Direction, TextContent, TextItem};
 
 #[doc(hidden)]

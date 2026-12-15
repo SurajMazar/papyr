@@ -6,12 +6,68 @@ use: open a file, count pages, render a page, read its text. It is
 memory-safe, it draws pages off the main thread, and it never loads fonts into
 the browser.
 
-**Status: phase 2, text.** `papyr-core` opens a PDF, reads page sizes,
-renders pages to RGBA and extracts text in the shape of PDF.js's
-`getTextContent`, over
-[hayro](https://github.com/LaurenzV/hayro) ([ADR-0001](docs/adr/0001-build-on-hayro.md)
-says why). There is no browser package yet. The rest of the road is in
-[docs/plan.md](docs/plan.md).
+**Status: phase 3, the browser package.** `papyr-core` opens a PDF, reads
+page sizes, renders pages to RGBA and extracts text in the shape of PDF.js's
+`getTextContent`, over [hayro](https://github.com/LaurenzV/hayro)
+([ADR-0001](docs/adr/0001-build-on-hayro.md) says why). The `papyr` npm
+package (not published yet) runs it in a module worker, with a PDF.js-shaped
+compat layer. The rest of the road is in [docs/plan.md](docs/plan.md).
+
+## Using the browser package
+
+```ts
+import { openDocument, renderTextLayer } from "papyr";
+
+const doc = await openDocument("/invoice.pdf"); // or bytes, an ArrayBuffer or a Blob
+const page = await doc.getPage(1); // width, height, rotation, view
+await doc.renderToCanvas(1, canvas, { scale: 2 }); // or doc.render(1) for ImageData
+const text = await doc.getTextContent(1); // items like PDF.js's getTextContent
+renderTextLayer({ container, textContent: text, viewport: await doc.getViewport(1, 2) });
+doc.destroy();
+```
+
+Code written for PDF.js can switch its import instead:
+
+```ts
+import { getDocument } from "papyr/compat"; // was: from "pdfjs-dist"
+
+const pdf = await getDocument({ url, password }).promise;
+const page = await pdf.getPage(1);
+const viewport = page.getViewport({ scale: 1.5 });
+await page.render({ canvasContext: ctx, viewport }).promise;
+const { items } = await page.getTextContent();
+```
+
+The compat layer covers those calls and PDF.js's password and invalid-file
+errors. Annotations, outlines, forms, printing and streaming loads are not in
+it.
+
+How it behaves:
+
+- **Off the main thread.** The engine runs in a module worker, one per open
+  document. Pixels come back as a transferred buffer.
+- **Fonts and CMaps load on demand.** The first download is the API, the
+  worker and the wasm: about 0.86 MB brotli. A page that uses one of the
+  standard 14 fonts without embedding it fetches that font (20–40 KB); a page
+  with CJK text in a predefined encoding fetches that CMap. Serve the
+  package's `dist/` folder as it is, or point `assetsUrl` at a copy.
+- **A time limit per request** (20 s by default, `timeoutMs`). A page that
+  takes longer fails with a `Timeout` error; the worker is replaced and the
+  document reopened, so other pages keep working. The same happens if the
+  engine crashes.
+- **Cancelling** with an `AbortSignal`, or `renderTask.cancel()` in compat.
+- Errors carry a `name`: `InvalidPdf`, `PasswordRequired`, `WrongPassword`,
+  `UnsupportedEncryption`, `LimitExceeded`, `PageOutOfRange`, `Timeout`,
+  `AbortError`, `EngineCrashed`.
+
+To build and try it:
+
+```bash
+scripts/build_wasm.sh            # needs wasm-bindgen-cli 0.2.130, wasm-opt, brotli
+cd packages/papyr && npm ci && npm run build
+node scripts/serve.mjs           # then open http://127.0.0.1:8737/packages/papyr/demo/
+npx playwright test              # browser tests in Chromium, Firefox and WebKit
+```
 
 ## Using papyr-core
 

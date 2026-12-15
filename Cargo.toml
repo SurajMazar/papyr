@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 exclude = ["fuzz"]
-members = ["crates/papyr-core", "crates/papyr-cli", "spike/hayro-bench", "spike/parse-bench", "spike/hayro-wasm"]
+members = ["crates/papyr-core", "crates/papyr-cli", "crates/papyr-wasm", "tools/gen-cmaps", "spike/hayro-bench", "spike/parse-bench", "spike/hayro-wasm"]
 
 [profile.release]
 lto = true
@@ -12,3 +12,21 @@ debug = false
 inherits = "release"
 opt-level = "z"
 panic = "abort"
+
+# The rasteriser and the image decoders run for every pixel: build them for
+# speed and the rest of the engine for size. Measured in Chrome, this halves
+# the time of a text page against an all-"z" build, for about 50 KB brotli.
+[profile.wasm.package.vello_cpu]
+opt-level = 3
+[profile.wasm.package.vello_common]
+opt-level = 3
+[profile.wasm.package.fearless_simd]
+opt-level = 3
+[profile.wasm.package.kurbo]
+opt-level = 3
+[profile.wasm.package.zune-jpeg]
+opt-level = 3
+[profile.wasm.package.fdeflate]
+opt-level = 3
+[profile.wasm.package.simd-adler32]
+opt-level = 3

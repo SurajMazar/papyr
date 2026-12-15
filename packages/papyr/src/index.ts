@@ -1,0 +1,174 @@
+// papyr: open a PDF, render its pages and read their text, with the engine
+// in a module worker. Page numbers start at 1, as in PDF.js.
+
+import { Host, PapyrError } from "./host.js";
+import type { Limits, RawPageInfo, RawRendered } from "./protocol.js";
+import { Viewport, type Matrix } from "./viewport.js";
+
+export { PapyrError, Viewport };
+export type { Limits, Matrix };
+export { renderTextLayer, type TextLayerOptions } from "./text-layer.js";
+
+export interface OpenOptions {
+  /** Password for an encrypted file. The empty password is always tried. */
+  password?: string;
+  limits?: Limits;
+  /** Where the worker fetches fonts and CMaps from (`fonts/…`, `cmaps/…`).
+   * Default: the directory this module was loaded from. */
+  assetsUrl?: string | URL;
+  /** The worker script. Default: `worker.js` next to this module. */
+  workerUrl?: string | URL;
+  /** Time limit for each request, in ms. A page that takes longer fails
+   * with a `Timeout` error and the worker is replaced. Default 20,000. */
+  timeoutMs?: number;
+}
+
+export interface PageInfo {
+  pageNumber: number;
+  /** Width in points, after rotation and the crop box. */
+  width: number;
+  /** Height in points, after rotation and the crop box. */
+  height: number;
+  /** Clockwise rotation in degrees: 0, 90, 180 or 270. */
+  rotation: number;
+  /** The visible area in user space, `[x0, y0, x1, y1]`: PDF.js's `view`. */
+  view: [number, number, number, number];
+}
+
+export interface TextItem {
+  str: string;
+  dir: "ltr" | "rtl" | "ttb";
+  /** Advance of the item in user-space units. */
+  width: number;
+  /** Font size in user-space units; 0 for a `" "` item that marks a gap. */
+  height: number;
+  /** Font size and direction, and the baseline start, in user space. */
+  transform: Matrix;
+  hasEOL: boolean;
+}
+
+export interface TextContent {
+  items: TextItem[];
+}
+
+export interface RenderOptions {
+  /** Pixels per point. Default 1. */
+  scale?: number;
+  /** Background RGBA, 0–255 each. Default opaque white; `null` for transparent. */
+  background?: [number, number, number, number] | null;
+  /** Cancels the render: it fails with an `AbortError`. */
+  signal?: AbortSignal;
+  /** Overrides the document's time limit for this render. */
+  timeoutMs?: number;
+}
+
+/** Opens a PDF from bytes, a Blob, or a URL to fetch. */
+export async function openDocument(
+  source: Uint8Array | ArrayBuffer | Blob | string | URL,
+  options: OpenOptions = {},
+): Promise<PapyrDocument> {
+  const data = await toBytes(source);
+  const host = new Host({
+    data,
+    password: options.password,
+    limits: options.limits,
+    assetsUrl: new URL(options.assetsUrl ?? "./", import.meta.url).href,
+    workerUrl: options.workerUrl ?? new URL("./worker.js", import.meta.url),
+    timeoutMs: options.timeoutMs ?? 20_000,
+  });
+  try {
+    const { pageCount } = await host.open();
+    return new PapyrDocument(host, pageCount);
+  } catch (e) {
+    host.destroy();
+    throw e;
+  }
+}
+
+async function toBytes(source: Uint8Array | ArrayBuffer | Blob | string | URL): Promise<Uint8Array> {
+  if (source instanceof Uint8Array) return source;
+  if (source instanceof ArrayBuffer) return new Uint8Array(source);
+  if (typeof Blob !== "undefined" && source instanceof Blob) return new Uint8Array(await source.arrayBuffer());
+  const response = await fetch(source as string | URL);
+  if (!response.ok) throw new PapyrError("FetchError", `could not load the PDF: HTTP ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export class PapyrDocument {
+  private readonly pages = new Map<number, Promise<PageInfo>>();
+
+  /** @internal */
+  constructor(
+    private readonly host: Host,
+    /** Number of pages. */
+    readonly pageCount: number,
+  ) {}
+
+  /** How many times the worker had to be replaced after a time-out or crash. */
+  get workerRestarts(): number {
+    return this.host.restarts;
+  }
+
+  /** Size, rotation and visible area of a page. */
+  getPage(pageNumber: number): Promise<PageInfo> {
+    const index = this.index(pageNumber);
+    let info = this.pages.get(index);
+    if (!info) {
+      info = (this.host.run({ op: "page", index }) as Promise<RawPageInfo>).then((raw) => ({ pageNumber, ...raw }));
+      info.catch(() => this.pages.delete(index));
+      this.pages.set(index, info);
+    }
+    return info;
+  }
+
+  /** The viewport for a page at `scale`, as PDF.js's `page.getViewport`. */
+  async getViewport(pageNumber: number, scale = 1, rotation?: number): Promise<Viewport> {
+    const page = await this.getPage(pageNumber);
+    return new Viewport({ view: page.view, scale, rotation: rotation ?? page.rotation });
+  }
+
+  /** Renders a page to `ImageData` (RGBA, not premultiplied). */
+  async render(pageNumber: number, options: RenderOptions = {}): Promise<ImageData> {
+    const index = this.index(pageNumber);
+    const bg = options.background === undefined ? [255, 255, 255, 255] : (options.background ?? [0, 0, 0, 0]);
+    const raw = (await this.host.run(
+      { op: "render", index, scale: options.scale ?? 1, background: bg as [number, number, number, number] },
+      options.timeoutMs,
+      options.signal,
+    )) as RawRendered;
+    return new ImageData(new Uint8ClampedArray(raw.data), raw.width, raw.height);
+  }
+
+  /** Renders a page into `canvas`, sizing the canvas to the bitmap. */
+  async renderToCanvas(
+    pageNumber: number,
+    canvas: HTMLCanvasElement | OffscreenCanvas,
+    options: RenderOptions = {},
+  ): Promise<ImageData> {
+    const image = await this.render(pageNumber, options);
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (!ctx) throw new PapyrError("CanvasError", "could not get a 2D context");
+    ctx.putImageData(image, 0, 0);
+    return image;
+  }
+
+  /** The page's text, grouped into items as PDF.js's `getTextContent`. */
+  getTextContent(pageNumber: number, options: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<TextContent> {
+    const index = this.index(pageNumber);
+    return this.host.run({ op: "text", index }, options.timeoutMs, options.signal) as Promise<TextContent>;
+  }
+
+  /** Ends the worker and frees the document. */
+  destroy(): void {
+    this.host.destroy();
+  }
+
+  private index(pageNumber: number): number {
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > this.pageCount) {
+      throw new PapyrError("PageOutOfRange", `page ${pageNumber} is not between 1 and ${this.pageCount}`);
+    }
+    return pageNumber - 1;
+  }
+}

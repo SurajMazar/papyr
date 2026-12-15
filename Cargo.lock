@@ -548,6 +548,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "gen-cmaps"
+version = "0.0.0"
+dependencies = [
+ "hayro",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1046,6 +1053,15 @@ version = "0.1.0"
 dependencies = [
  "hayro",
  "self_cell",
+]
+
+[[package]]
+name = "papyr-wasm"
+version = "0.0.0"
+dependencies = [
+ "js-sys",
+ "papyr-core",
+ "wasm-bindgen",
 ]
 
 [[package]]

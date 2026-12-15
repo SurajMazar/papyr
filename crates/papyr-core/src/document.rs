@@ -12,7 +12,9 @@ use hayro::vello_cpu::color::AlphaColor;
 use hayro::vello_cpu::peniko::ImageAlphaType;
 use hayro::{PixmapSettings, RenderCache, RenderSettings};
 
+use crate::cmaps::{self, CMapRequests};
 use crate::error::{Error, Limit, Result};
+use crate::fonts::{FontStore, StandardFont};
 use crate::text::{Builder, Collector, TextContent};
 
 type Cache<'a> = RenderCache<'a>;
@@ -110,6 +112,10 @@ pub struct PageInfo {
     pub height: f32,
     /// Clockwise rotation in degrees: 0, 90, 180 or 270.
     pub rotation: u16,
+    /// The visible area in PDF user space, `[x0, y0, x1, y1]`, before
+    /// rotation: the crop box clipped to the media box. Text coordinates
+    /// are in this space; PDF.js calls it the page's `view`.
+    pub view_box: [f32; 4],
 }
 
 /// A rendered page: RGBA8, not premultiplied, rows top to bottom with no
@@ -124,11 +130,29 @@ pub struct Bitmap {
     pub data: Vec<u8>,
 }
 
+/// What a page needs that the file does not hold: see [`Document::needs`].
+#[derive(Debug, Clone, Default)]
+pub struct Needs {
+    /// Standard fonts to supply with [`Document::add_font`].
+    pub fonts: Vec<StandardFont>,
+    /// Predefined CMaps to supply with [`Document::add_cmap`], by name.
+    pub cmaps: Vec<&'static str>,
+}
+
+impl Needs {
+    /// Whether nothing is missing.
+    pub fn is_empty(&self) -> bool {
+        self.fonts.is_empty() && self.cmaps.is_empty()
+    }
+}
+
 /// An open PDF document.
 pub struct Document {
     // `None` only while being rebuilt after a panic.
     engine: Option<Engine>,
     settings: InterpreterSettings,
+    fonts: Arc<FontStore>,
+    cmaps: Arc<CMapRequests>,
     limits: Limits,
     page_count: usize,
 }
@@ -151,9 +175,18 @@ impl Document {
             .map_err(|p| Error::Internal(panic_message(&p)))?;
         let pdf = parsed.map_err(|e| load_error(e, options.password.is_some()))?;
         let page_count = pdf.pages().len();
+        let fonts = Arc::new(FontStore::default());
+        let cmaps = Arc::new(CMapRequests::default());
+        let settings = InterpreterSettings {
+            font_resolver: fonts.resolver(),
+            cmap_resolver: cmaps.resolver(),
+            ..Default::default()
+        };
         Ok(Self {
             engine: Some(Engine::new(pdf, |_| RenderCache::new())),
-            settings: InterpreterSettings::default(),
+            settings,
+            fonts,
+            cmaps,
             limits,
             page_count,
         })
@@ -176,10 +209,12 @@ impl Document {
             Rotation::Flipped => 180,
             Rotation::FlippedHorizontal => 270,
         };
+        let v = page.intersected_crop_box();
         Ok(PageInfo {
             width,
             height,
             rotation,
+            view_box: [v.x0 as f32, v.y0 as f32, v.x1 as f32, v.y1 as f32],
         })
     }
 
@@ -252,8 +287,7 @@ impl Document {
             }
             Err(payload) => {
                 // The cache may hold half-built entries now: start a fresh one.
-                let pdf = self.engine.take().expect("engine present").into_owner();
-                self.engine = Some(Engine::new(pdf, |_| RenderCache::new()));
+                self.reset_cache();
                 Err(Error::Internal(panic_message(&payload)))
             }
         }
@@ -263,28 +297,84 @@ impl Document {
     /// items as PDF.js's `getTextContent` groups them.
     ///
     /// Annotations are left out, as PDF.js leaves them out. Text in a font
-    /// that is neither embedded nor available is lost: without the `embed`
-    /// feature that includes the standard 14 fonts, unless the host supplies
-    /// them. If the engine panics, this returns [`Error::Internal`] and the
-    /// document stays usable.
+    /// that is neither embedded nor available is lost, so without the
+    /// `embed-fonts` feature, call [`Document::needs`] first. If the
+    /// engine panics, this returns [`Error::Internal`] and the document stays
+    /// usable.
     pub fn text(&self, index: usize) -> Result<TextContent> {
-        self.check_index(index)?;
+        let view = self.page_view(index)?;
+        let collector = self.collect(index, RenderContent::PAGE)?;
+        Ok(Builder::new(view).build(collector))
+    }
+
+    /// The fonts and CMaps the page at `index` uses that are neither in the
+    /// file, built in, nor supplied yet. Supply each with
+    /// [`Document::add_font`] and [`Document::add_cmap`] before rendering or
+    /// extracting text, or the text in them is lost or drawn wrong. Empty
+    /// when the `embed` features build everything in.
+    ///
+    /// This interprets the page without drawing it: about as costly as
+    /// [`Document::text`], far less than [`Document::render`]. A CMap can
+    /// name another one to build on, so after supplying CMaps, ask again.
+    pub fn needs(&self, index: usize) -> Result<Needs> {
+        self.fonts.take_missing();
+        self.cmaps.take_missing();
+        self.collect(index, RenderContent::all())?;
+        Ok(Needs {
+            fonts: self.fonts.take_missing(),
+            cmaps: self.cmaps.take_missing(),
+        })
+    }
+
+    /// Supplies one of the standard fonts, as the bytes of a Type 1 (`.pfb`)
+    /// or OpenType font. Pages rendered afterwards use it; the render cache is
+    /// reset, so nothing drawn while it was missing is reused.
+    pub fn add_font(&mut self, font: StandardFont, data: Vec<u8>) {
+        self.fonts.add(font, data);
+        self.reset_cache();
+    }
+
+    /// Supplies one of the [`PREDEFINED_CMAPS`](crate::PREDEFINED_CMAPS) as a
+    /// text CMap. Returns false, and keeps nothing, for any other name. A
+    /// supplied CMap is shared by every document in the process and kept
+    /// for its lifetime.
+    pub fn add_cmap(&mut self, name: &str, data: Vec<u8>) -> bool {
+        let added = cmaps::add(name, data);
+        if added {
+            self.reset_cache();
+        }
+        added
+    }
+
+    /// Interprets the page into a [`Collector`], which keeps glyphs and draws
+    /// nothing.
+    fn collect(&self, index: usize, content: RenderContent) -> Result<Collector> {
+        let view = self.page_view(index)?;
         let pdf = self.engine().borrow_owner();
+        let settings = InterpreterSettings {
+            render_content: content,
+            ..self.settings.clone()
+        };
         catch_unwind(AssertUnwindSafe(|| {
             let page = &pdf.pages()[index];
-            let settings = InterpreterSettings {
-                render_content: RenderContent::PAGE,
-                ..Default::default()
-            };
             let cache = InterpreterCache::new();
-            let view = page.intersected_crop_box();
-            let view = Rect::new(view.x0, view.y0, view.x1, view.y1);
             let mut context = Context::new(Affine::IDENTITY, view, &cache, pdf.xref(), settings);
             let mut collector = Collector::default();
             interpret_page(page, &mut context, &mut collector);
-            Builder::new(view).build(collector)
+            collector
         }))
         .map_err(|p| Error::Internal(panic_message(&p)))
+    }
+
+    fn page_view(&self, index: usize) -> Result<Rect> {
+        self.check_index(index)?;
+        let v = self.engine().borrow_owner().pages()[index].intersected_crop_box();
+        Ok(Rect::new(v.x0, v.y0, v.x1, v.y1))
+    }
+
+    fn reset_cache(&mut self) {
+        let pdf = self.engine.take().expect("engine present").into_owner();
+        self.engine = Some(Engine::new(pdf, |_| RenderCache::new()));
     }
 
     fn check_index(&self, index: usize) -> Result<()> {

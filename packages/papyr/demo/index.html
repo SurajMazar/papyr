@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>papyr demo viewer</title>
+<style>
+  :root { color-scheme: light dark; --bar: #f4f4f5; --line: #d4d4d8; --page-gap: 16px; }
+  @media (prefers-color-scheme: dark) { :root { --bar: #18181b; --line: #3f3f46; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: Canvas; color: CanvasText; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+           padding: 8px 12px; background: var(--bar); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 14px; margin: 0 8px 0 0; }
+  button, label.file { height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px;
+                       background: Canvas; color: CanvasText; font: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+  input[type=file] { display: none; }
+  #status { margin-left: auto; color: GrayText; font-variant-numeric: tabular-nums; }
+  main { padding: var(--page-gap); display: flex; flex-direction: column; align-items: center; gap: var(--page-gap); min-height: 80vh; }
+  main.drop { outline: 2px dashed GrayText; outline-offset: -8px; }
+  .page { position: relative; background: white; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+  .page canvas { display: block; width: 100%; height: 100%; }
+  .page .text { position: absolute; inset: 0; }
+  .page .text ::selection { background: rgb(0 100 255 / .3); }
+  .page .error { position: absolute; inset: 0; display: grid; place-items: center; color: #b91c1c; padding: 16px; text-align: center; }
+  .empty { color: GrayText; margin-top: 20vh; }
+</style>
+</head>
+<body>
+<header>
+  <h1>papyr</h1>
+  <label class="file">Open PDF…<input id="file" type="file" accept="application/pdf,.pdf"></label>
+  <button id="zoom-out" aria-label="Zoom out">−</button>
+  <span id="zoom" aria-live="polite">100%</span>
+  <button id="zoom-in" aria-label="Zoom in">+</button>
+  <span id="status">No file</span>
+</header>
+<main id="pages"><p class="empty">Open a PDF, drop one here, or add <code>?file=&lt;url&gt;</code> to the address.</p></main>
+<script type="module">
+import { openDocument, renderTextLayer } from "../dist/index.js";
+
+const pagesEl = document.getElementById("pages");
+const statusEl = document.getElementById("status");
+const zoomEl = document.getElementById("zoom");
+let doc, zoom = 1, observer, generation = 0;
+const dpr = () => window.devicePixelRatio || 1;
+
+async function load(source, name) {
+  doc?.destroy();
+  observer?.disconnect();
+  const gen = ++generation;
+  pagesEl.replaceChildren();
+  statusEl.textContent = `Opening ${name}…`;
+  const t0 = performance.now();
+  try {
+    doc = await openDocument(source);
+  } catch (e) {
+    statusEl.textContent = `${name}: ${e.name}: ${e.message}`;
+    return;
+  }
+  if (gen !== generation) return;
+  statusEl.textContent = `${name}: ${doc.pageCount} pages, opened in ${(performance.now() - t0).toFixed(0)} ms`;
+  window.papyrDemo = { doc, timings: [] };
+  await layout(gen);
+}
+
+async function layout(gen) {
+  observer?.disconnect();
+  pagesEl.replaceChildren();
+  observer = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { observer.unobserve(e.target); draw(e.target, gen); }
+  }, { rootMargin: "200% 0px" });
+  for (let n = 1; n <= doc.pageCount; n++) {
+    const page = await doc.getPage(n);
+    if (gen !== generation) return;
+    const el = document.createElement("div");
+    el.className = "page";
+    el.dataset.page = String(n);
+    el.style.width = `${page.width * zoom}px`;
+    el.style.height = `${page.height * zoom}px`;
+    pagesEl.append(el);
+    observer.observe(el);
+  }
+}
+
+async function draw(el, gen) {
+  const n = Number(el.dataset.page);
+  const canvas = document.createElement("canvas");
+  const text = document.createElement("div");
+  text.className = "text";
+  try {
+    const t0 = performance.now();
+    await doc.renderToCanvas(n, canvas, { scale: zoom * dpr() });
+    const ms = performance.now() - t0;
+    if (gen !== generation) return;
+    el.replaceChildren(canvas, text);
+    const [content, viewport] = await Promise.all([doc.getTextContent(n), doc.getViewport(n, zoom)]);
+    renderTextLayer({ container: text, textContent: content, viewport });
+    el.dataset.rendered = "true";
+    window.papyrDemo?.timings.push({ page: n, ms });
+  } catch (e) {
+    const err = document.createElement("div");
+    err.className = "error";
+    err.textContent = `Page ${n}: ${e.name}: ${e.message}`;
+    el.replaceChildren(err);
+    el.dataset.rendered = "error";
+  }
+}
+
+function setZoom(z) {
+  zoom = Math.min(4, Math.max(0.25, z));
+  zoomEl.textContent = `${Math.round(zoom * 100)}%`;
+  if (doc) layout(++generation);
+}
+
+document.getElementById("zoom-in").onclick = () => setZoom(zoom * 1.25);
+document.getElementById("zoom-out").onclick = () => setZoom(zoom / 1.25);
+document.getElementById("file").onchange = (e) => { const f = e.target.files[0]; if (f) load(f, f.name); };
+pagesEl.addEventListener("dragover", (e) => { e.preventDefault(); pagesEl.classList.add("drop"); });
+pagesEl.addEventListener("dragleave", () => pagesEl.classList.remove("drop"));
+pagesEl.addEventListener("drop", (e) => {
+  e.preventDefault(); pagesEl.classList.remove("drop");
+  const f = e.dataTransfer.files[0]; if (f) load(f, f.name);
+});
+const param = new URLSearchParams(location.search).get("file");
+if (param) load(new URL(param, location.href), param.split("/").pop());
+</script>
+</body>
+</html>

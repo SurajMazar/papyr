@@ -15,3 +15,16 @@ under the Apache License 2.0 only:
 - crates/papyr-core/src/normalize_table.rs: the set of characters PDF.js
   normalises (src/shared/util.js, normalizeUnicode).
 - crates/papyr-core/tests/fixtures/bidi-cases.tsv: output of PDF.js's bidi().
+- packages/papyr/src/viewport.ts: PDF.js's PageViewport
+  (src/display/display_utils.js) and its matrix helpers (src/shared/util.js).
+- packages/papyr/src/text-layer.ts: the placement of text spans, from PDF.js's
+  TextLayer (src/display/text_layer.js).
+
+This product includes the standard 14 substitute fonts from PDFium
+(https://pdfium.googlesource.com/pdfium/), Copyright Foxit Software Inc.,
+under the BSD 3-Clause licence: assets/fonts/, with its LICENSE.
+
+This product includes data from Adobe's predefined CMaps
+(https://github.com/adobe-type-tools/cmap-resources), Copyright Adobe, under
+the BSD 3-Clause licence: assets/cmaps/, regenerated from hayro-cmap's copy
+by tools/gen-cmaps, with its LICENSE.

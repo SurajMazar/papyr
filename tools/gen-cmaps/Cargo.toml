@@ -1,0 +1,10 @@
+[package]
+name = "gen-cmaps"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Writes hayro's built-in CJK CMaps out as text CMaps, for the browser package to fetch on demand"
+
+[dependencies]
+hayro = { version = "0.10.0", default-features = false, features = ["embed-cmaps"] }

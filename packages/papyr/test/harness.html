@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>papyr test harness</title>
+<body>
+<script type="module">
+  import * as papyr from "../dist/index.js";
+  import * as compat from "../dist/compat.js";
+  window.papyr = papyr;
+  window.compat = compat;
+  window.harnessReady = true;
+</script>
+</body>

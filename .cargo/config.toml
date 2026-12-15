@@ -1,0 +1,4 @@
+# Every browser papyr supports runs wasm SIMD (Safari since 16.4), and the
+# rasteriser has SIMD paths for it.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

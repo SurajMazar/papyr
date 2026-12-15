@@ -12,3 +12,7 @@ node_modules/
 /fuzz/artifacts
 /fuzz/coverage
 /.idea
+/packages/papyr/dist
+/packages/papyr/wasm
+/packages/papyr/test-results
+/packages/papyr/playwright-report

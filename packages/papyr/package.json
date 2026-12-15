@@ -1,0 +1,32 @@
+{
+  "name": "papyr",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A PDF engine in Rust and WebAssembly that runs in a web worker: open, render and extract text, with a PDF.js-shaped compat layer",
+  "license": "(MIT OR Apache-2.0) AND Apache-2.0 AND BSD-3-Clause",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./compat": {
+      "types": "./dist/compat.d.ts",
+      "default": "./dist/compat.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
