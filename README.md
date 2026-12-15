@@ -72,6 +72,23 @@ How it behaves:
   `UnsupportedEncryption`, `LimitExceeded`, `PageOutOfRange`, `Timeout`,
   `AbortError`, `EngineCrashed`.
 
+Speed in Chrome, against pdf.js 6.5 in the same browser (two runs each,
+`node packages/papyr/bench/run.mjs --channel chrome <files>` with
+`scripts/serve.mjs` running):
+
+| | papyr | pdf.js |
+|---|---|---|
+| tracemonkey, 14 pages: open | 7–10 ms | 68–69 ms |
+| first page | 21–22 ms | 44–47 ms |
+| later pages, median | 17 ms | 21–26 ms |
+| all pages | 332–344 ms | 532–536 ms |
+| TAMReview, 23 pages: open | 10–11 ms | 67–69 ms |
+| first page | 22 ms | 62–63 ms |
+| later pages, median | 12 ms | 17 ms |
+| all pages | 292–303 ms | 531–533 ms |
+
+One laptop, two files, December 2026; Firefox and Safari not measured yet.
+
 To build and try it:
 
 ```bash
