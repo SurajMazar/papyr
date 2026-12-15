@@ -59,7 +59,7 @@ async function load(source, name) {
     return;
   }
   if (gen !== generation) return;
-  statusEl.textContent = `${name}: ${doc.pageCount} pages, opened in ${(performance.now() - t0).toFixed(0)} ms`;
+  statusEl.textContent = `${name}: ${doc.pageCount} ${doc.pageCount === 1 ? "page" : "pages"}, opened in ${(performance.now() - t0).toFixed(0)} ms`;
   window.papyrDemo = { doc, timings: [] };
   await layout(gen);
 }

@@ -252,6 +252,16 @@ test("text layer spans sit on the ink they describe", async ({ page }) => {
 });
 
 test("the demo viewer opens a file and renders its pages", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`/packages/papyr/demo/?file=${FIXTURES}/fonts-and-cmap.pdf`);
+  await expect(page.locator("#status")).toContainText(": 1 page,");
+  await expect(page.locator('.page[data-page="1"]')).toHaveAttribute("data-rendered", "true", { timeout: 30_000 });
+  await expect(page.locator('.page[data-page="1"] .text span')).toHaveText(["Hello papyr", "Times text", "你好"]);
+  expect(errors).toEqual([]);
+});
+
+test("the demo viewer renders a long real-world paper", async ({ page }) => {
   test.skip(!haveCorpus, "needs the corpus: scripts/fetch_corpus.sh");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
