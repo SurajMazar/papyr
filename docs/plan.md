@@ -120,10 +120,11 @@ replaces them.
 - **Build:** wasm SIMD is on (`.cargo/config.toml`). The rasteriser,
   geometry and image-decoding crates are built at `opt-level = 3`, the
   rest at `"z"`.
-- **Browser tests** (`npx playwright test`, 11 tests): all pass in the
-  installed Chrome with the all-`"z"` build. Firefox and WebKit have not
-  run locally: Playwright's browser downloads timed out. CI runs all
-  three.
+- **Browser tests** (`npx playwright test`, 12 tests): on CI, the 10 that
+  need no corpus pass in Chromium, Firefox and WebKit (Linux builds),
+  among them the demo viewer. Locally, all pass in the installed Chrome;
+  Playwright's Firefox and WebKit downloads timed out here. Not run in
+  Safari itself.
 - **Speed in Chrome**, PDF.js 6.5 in the same browser, ms (one run each;
   this machine was low on memory, so treat it as a first look):
 
@@ -139,7 +140,7 @@ replaces them.
 
   The committed build (`opt-level = 3` only for the rasteriser crates) has
   not been benchmarked yet: the machine slept through the run.
-- **Still to do:** run the tests in Firefox and Safari (CI); benchmark
+- **Still to do:** benchmark
   the committed build; the first page is slower than PDF.js because the
   worker compiles the wasm on open (streaming compile and caching the
   compiled module are the next things to try).
