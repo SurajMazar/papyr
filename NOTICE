@@ -23,6 +23,12 @@ under the Apache License 2.0 only:
 - packages/papyr/src/text-layer.ts: the placement of text spans, from PDF.js's
   TextLayer (src/display/text_layer.js).
 
+This product includes hayro (https://github.com/LaurenzV/hayro), Copyright
+Laurenz Stampfl and the hayro contributors, licensed under MIT OR
+Apache-2.0: vendor/hayro/, a copy with papyr's changes, each crate with its
+LICENSE-MIT and LICENSE-APACHE. The npm package's WebAssembly is built from
+it.
+
 This product includes the standard 14 substitute fonts from PDFium
 (https://pdfium.googlesource.com/pdfium/), Copyright Foxit Software Inc.,
 under the BSD 3-Clause licence: assets/fonts/, with its LICENSE.

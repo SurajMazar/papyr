@@ -42,7 +42,7 @@ in it.
 The package loads its worker, its `.wasm` and, when a page needs them, its
 fonts and CMaps, from URLs next to its own module (`import.meta.url`). Serve
 `dist/` as it is, or point `assetsUrl` and `wasmUrl` at a copy. The first
-download is about 0.88 MB brotli; a page that uses a standard font without
+download is about 0.97 MB brotli; a page that uses a standard font without
 embedding it fetches that font (20–40 KB).
 
 ## How it behaves

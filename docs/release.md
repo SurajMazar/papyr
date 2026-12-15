@@ -16,7 +16,8 @@ npm cannot be replaced, only yanked or deprecated.
 1. Set the version in `crates/papyr-pdf/Cargo.toml`,
    `crates/papyr-pdf-cli/Cargo.toml` (and its `papyr-pdf` dependency) and
    `packages/papyr/package.json`, and date the entry in `CHANGELOG.md`.
-2. Check: `cargo publish --dry-run -p papyr-pdf -p papyr-pdf-cli`, and in
+2. Check: `cargo publish --dry-run -p papyr-pdf -p papyr-pdf-cli` (it
+   builds them against hayro from crates.io, not `vendor/`), and in
    `packages/papyr`, after `scripts/build_wasm.sh` and `npm run build`,
    `npm pack --dry-run`. CI must be green on `main`.
 3. Publish the crates: `cargo publish -p papyr-pdf -p papyr-pdf-cli`.

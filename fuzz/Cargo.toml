@@ -15,6 +15,18 @@ papyr-pdf = { path = "../crates/papyr-pdf" }
 [workspace]
 members = ["."]
 
+# The same hayro as the main workspace.
+[patch.crates-io]
+hayro = { path = "../vendor/hayro/hayro" }
+hayro-syntax = { path = "../vendor/hayro/hayro-syntax" }
+hayro-interpret = { path = "../vendor/hayro/hayro-interpret" }
+hayro-font = { path = "../vendor/hayro/hayro-font" }
+hayro-cmap = { path = "../vendor/hayro/hayro-cmap" }
+hayro-postscript = { path = "../vendor/hayro/hayro-postscript" }
+hayro-ccitt = { path = "../vendor/hayro/hayro-ccitt" }
+hayro-jbig2 = { path = "../vendor/hayro/hayro-jbig2" }
+hayro-jpeg2000 = { path = "../vendor/hayro/hayro-jpeg2000" }
+
 [profile.release]
 debug = 1
 

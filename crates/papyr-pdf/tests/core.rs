@@ -247,12 +247,10 @@ fn documents_are_independent() {
 }
 
 /// hayro 0.10 hangs on a Type 3 glyph that draws its own font through the
-/// page's resources: each glyph draws two more, 50 levels deep. pdf.js and
-/// PDFium render the file in under half a second. Ignored until hayro limits
-/// the total work (docs/upstream/hayro-type3-recursion.md); run it with
-/// `cargo test -- --ignored` once that lands.
+/// page's resources: each glyph draws two more, 50 levels deep. The vendored
+/// hayro skips a glyph whose font is already being drawn, as pdf.js does
+/// (docs/upstream/hayro-type3-recursion.md).
 #[test]
-#[ignore = "hangs in hayro 0.10"]
 fn type3_glyph_recursing_through_page_resources_finishes() {
     let mut doc = open(fixture("type3-recursive-via-page-resources.pdf"));
     let started = std::time::Instant::now();

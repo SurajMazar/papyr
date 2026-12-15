@@ -12,13 +12,20 @@ crates.io.
 - **Markup annotations** without an appearance stream are drawn.
 - **Browser package**: the engine in a module worker, a TypeScript API, a
   PDF.js-shaped compat layer (`papyr-pdf/compat`), a text-layer helper, fonts
-  and CMaps fetched only when a page needs them. First download 0.88 MB
+  and CMaps fetched only when a page needs them. First download 0.97 MB
   brotli.
 - **Robustness in the browser**: a time limit per request, a 2 GiB memory
   ceiling, and a worker replaced after a time-out, a crash or too much
   memory growth, with the document reopened.
 - **`engineMemoryBytes`** on a document: the WebAssembly memory the engine
   holds; **`engineHeapBytes`**: the part of it in use.
+- **Vendored hayro** (`vendor/`, used by the npm package and builds from
+  this repository): images decoded at the size they are drawn, soft-mask
+  memory bounded, shading textures stored as RGBA8, BrotliDecode files open,
+  and a Type 3 glyph that draws its own font no longer hangs. Peak memory on
+  image, soft-mask and shading pages falls by 35–94%; in Chrome, papyr
+  renders 20 of 21 shared test files faster than PDF.js. The crates on
+  crates.io use hayro 0.10 from crates.io.
 - **Idle compaction**: a worker holding memory it no longer uses is
   replaced after a second without requests (`compactAfterIdleMs`,
   `compactSlackBytes`).

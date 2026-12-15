@@ -104,7 +104,7 @@ test("a page that runs too long times out, and the document keeps working", asyn
     const restarts = doc.workerRestarts;
     doc.destroy();
     return { error, elapsed, items: text.items.length, width: info.width, restarts };
-  }, `${FIXTURES}/type3-recursive-via-page-resources.pdf`);
+  }, `${FIXTURES}/type3-font-chain.pdf`);
   expect(result.error).toBe("Timeout");
   expect(result.elapsed).toBeLessThan(5000);
   expect(result.restarts).toBe(1);

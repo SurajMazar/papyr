@@ -16,7 +16,11 @@ was taken on both registries:
 | [`papyr-pdf-cli`](https://crates.io/crates/papyr-pdf-cli) (crates.io) | A command line, `papyr-pdf`: page info, PNG rendering, text |
 
 The engine underneath is [hayro](https://github.com/LaurenzV/hayro)
-([ADR-0001](docs/adr/0001-build-on-hayro.md) says why). papyr adds limits,
+([ADR-0001](docs/adr/0001-build-on-hayro.md) says why). The npm package is
+built from a copy of hayro in [`vendor/`](vendor/README.md) with changes not
+yet upstream: images decoded at the size they are drawn, bounded soft-mask
+memory, BrotliDecode, and a guard against recursive Type 3 glyphs. The crates
+on crates.io use hayro from crates.io. papyr adds limits,
 cancellation and recovery, text extraction that matches PDF.js, lazily loaded
 fonts and CMaps, and the worker host. Try the
 [demo viewer](https://surajmazar.github.io/papyr/). How it got here is in

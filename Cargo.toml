@@ -1,7 +1,23 @@
 [workspace]
 resolver = "3"
-exclude = ["fuzz"]
+exclude = ["fuzz", "vendor"]
 members = ["crates/papyr-pdf", "crates/papyr-pdf-cli", "crates/papyr-wasm", "tools/gen-cmaps", "spike/hayro-bench", "spike/parse-bench", "spike/hayro-wasm"]
+
+# hayro with changes not yet upstream: images decoded at the size they are
+# drawn, bounded soft-mask memory, RGBA8 shading textures, BrotliDecode, and
+# a guard against recursive Type 3 glyphs. See vendor/README.md. A [patch]
+# applies only to builds from this repository (the npm package's wasm, the
+# CLI from source); the crates published to crates.io use hayro from crates.io.
+[patch.crates-io]
+hayro = { path = "vendor/hayro/hayro" }
+hayro-syntax = { path = "vendor/hayro/hayro-syntax" }
+hayro-interpret = { path = "vendor/hayro/hayro-interpret" }
+hayro-font = { path = "vendor/hayro/hayro-font" }
+hayro-cmap = { path = "vendor/hayro/hayro-cmap" }
+hayro-postscript = { path = "vendor/hayro/hayro-postscript" }
+hayro-ccitt = { path = "vendor/hayro/hayro-ccitt" }
+hayro-jbig2 = { path = "vendor/hayro/hayro-jbig2" }
+hayro-jpeg2000 = { path = "vendor/hayro/hayro-jpeg2000" }
 
 [profile.release]
 lto = true
