@@ -98,3 +98,4 @@ dialog .close button { background: transparent; color: var(--fg); border: none; 
 #detail-body { margin-top: 12px; font-size: 13px; }
 #detail-body table { font-size: 13px; }
 #detail-body pre { white-space: pre-wrap; margin: 4px 0; font-size: 12px; color: var(--bad); }
+.lede a { color: var(--papyr); }

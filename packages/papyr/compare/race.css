@@ -1,0 +1,43 @@
+/* The side-by-side page. Builds on compare.css. */
+body.race { max-width: none; padding: 16px 24px 0; height: 100vh; display: flex; flex-direction: column; }
+body.race .controls { margin: 12px 0 4px; }
+body.race #note { font-size: 12px; margin: 4px 0 10px; }
+body.race a { color: var(--papyr); }
+
+.lanes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-bottom: 16px; }
+.lane { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.lane.winner { box-shadow: inset 0 3px 0 var(--lane-color); }
+#lane-papyr { --lane-color: var(--papyr); }
+#lane-pdfjs { --lane-color: var(--pdfjs); }
+
+.lane-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.lane-head .clock { grid-row: span 2; align-self: center; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--lane-color); }
+.lane-status { font-size: 13px; color: var(--muted); }
+.lane-status.bad { color: var(--bad); }
+.lane-facts { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 18px; }
+.lane-facts b { color: var(--fg); font-weight: 600; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+.dot.papyr { background: var(--papyr); }
+.dot.pdfjs { background: var(--pdfjs); }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--lane-color); color: var(--panel); margin-left: 6px; vertical-align: 2px; }
+
+.pages { flex: 1; overflow: auto; padding: 12px; background: var(--bg); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.slot { position: relative; width: 100%; max-width: 900px; background: var(--panel); border: 1px solid var(--line); border-radius: 2px; aspect-ratio: 595 / 842; }
+.slot canvas { display: block; width: 100%; height: auto; }
+.slot.drawn { aspect-ratio: auto; border-color: transparent; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.slot .tag { position: absolute; right: 6px; bottom: 6px; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #fff; font-variant-numeric: tabular-nums; }
+.slot .wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+.slot.failed .wait { color: var(--bad); padding: 12px; text-align: center; }
+.slot.busy { border-color: var(--lane-color); }
+@media (prefers-reduced-motion: no-preference) {
+  .slot.busy::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--lane-color); animation: sweep 1s ease-in-out infinite; transform-origin: left; }
+  @keyframes sweep { 0% { transform: scaleX(0); } 50% { transform: scaleX(1); } 100% { transform: scaleX(0); transform-origin: right; } }
+}
+.message { color: var(--muted); font-size: 13px; padding: 24px; text-align: center; }
+
+@media (max-width: 760px) {
+  body.race { height: auto; }
+  .lanes { grid-template-columns: 1fr; }
+  .pages { max-height: 70vh; }
+}
+.lane-facts .bad { color: var(--bad); margin-top: 2px; }

@@ -182,6 +182,11 @@ scripts/fetch_corpus.sh                       # the sample PDFs
 node packages/papyr/scripts/serve.mjs 8791 /packages/papyr/compare/
 ```
 
+To watch the difference rather than measure it, open
+http://127.0.0.1:8791/packages/papyr/compare/race.html: pick a file, press
+Start, and both engines draw its pages into two columns, each under a running
+clock. Keep the tab in front; a hidden tab slows PDF.js far more than papyr.
+
 Then open http://127.0.0.1:8791/. The server sends the cross-origin isolation
 headers the page needs to measure memory.
 

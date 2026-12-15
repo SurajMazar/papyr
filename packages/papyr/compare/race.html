@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>papyr vs pdf.js: watch them render</title>
+<link rel="stylesheet" href="./compare.css">
+<link rel="stylesheet" href="./race.css">
+</head>
+<body class="race">
+<header>
+  <h1>Watch them render</h1>
+  <p class="lede">Pick a PDF and press Start. papyr and pdf.js open the same file and draw its pages into the two columns,
+    so you can see which one fills its pages first. <a href="./">Measure them instead →</a></p>
+  <p id="env" class="env">Loading the engines…</p>
+</header>
+
+<section class="controls" aria-label="Race settings">
+  <label>PDF
+    <select id="file"></select>
+  </label>
+  <label class="button secondary">Open your PDF…
+    <input id="add" type="file" accept="application/pdf,.pdf" hidden>
+  </label>
+  <label>Sharpness
+    <select id="scale">
+      <option value="1">1× (72 dpi)</option>
+      <option value="1.5" selected>1.5× (108 dpi)</option>
+      <option value="2">2× (144 dpi)</option>
+    </select>
+  </label>
+  <label>Pages
+    <select id="maxPages">
+      <option value="Infinity" selected>All</option>
+      <option value="30">First 30</option>
+      <option value="10">First 10</option>
+    </select>
+  </label>
+  <label>How they run
+    <select id="mode">
+      <option value="together" selected>Both at once</option>
+      <option value="turns">One, then the other</option>
+    </select>
+  </label>
+  <label class="check"><input id="sync" type="checkbox" checked> Scroll together</label>
+  <span class="spacer"></span>
+  <button id="start" type="button" disabled>Start</button>
+</section>
+<p id="note" class="status">“Both at once” is the truest picture of a page with two viewers, but the engines share the browser’s main thread to paint. “One, then the other” gives each the machine to itself; the first to go alternates each time.</p>
+
+<main class="lanes">
+  <section class="lane" id="lane-papyr" data-engine="papyr" aria-label="papyr">
+    <div class="lane-head">
+      <div><span class="dot papyr"></span><b>papyr</b> <span class="sub" data-role="version"></span></div>
+      <div class="clock" data-role="clock">0 ms</div>
+      <div class="lane-status" data-role="status" aria-live="polite">Ready</div>
+      <div class="lane-facts" data-role="facts"></div>
+    </div>
+    <div class="pages" data-role="pages"></div>
+  </section>
+  <section class="lane" id="lane-pdfjs" data-engine="pdf.js" aria-label="pdf.js">
+    <div class="lane-head">
+      <div><span class="dot pdfjs"></span><b>pdf.js</b> <span class="sub" data-role="version"></span></div>
+      <div class="clock" data-role="clock">0 ms</div>
+      <div class="lane-status" data-role="status" aria-live="polite">Ready</div>
+      <div class="lane-facts" data-role="facts"></div>
+    </div>
+    <div class="pages" data-role="pages"></div>
+  </section>
+</main>
+
+<script type="module" src="./race.js"></script>
+</body>
+</html>
