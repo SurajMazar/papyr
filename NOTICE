@@ -14,6 +14,9 @@ under the Apache License 2.0 only:
   character tables (src/core/bidi.js).
 - crates/papyr-core/src/normalize_table.rs: the set of characters PDF.js
   normalises (src/shared/util.js, normalizeUnicode).
+- crates/papyr-core/src/markup.rs: the geometry, colours and blend modes of
+  the appearances PDF.js generates for highlight, underline and strike-out
+  annotations (src/core/annotation.js).
 - crates/papyr-core/tests/fixtures/bidi-cases.tsv: output of PDF.js's bidi().
 - packages/papyr/src/viewport.ts: PDF.js's PageViewport
   (src/display/display_utils.js) and its matrix helpers (src/shared/util.js).

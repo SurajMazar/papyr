@@ -55,6 +55,18 @@ How it behaves:
   takes longer fails with a `Timeout` error; the worker is replaced and the
   document reopened, so other pages keep working. The same happens if the
   engine crashes.
+- **Bounded memory.** The engine's memory stops at 2 GiB: a page that needs
+  more fails with `EngineCrashed` and the worker is replaced, instead of the
+  tab running out of memory. WebAssembly memory never shrinks, so a worker
+  that has grown by 256 MiB since its document opened
+  (`recycleAfterGrowthBytes`) is replaced after the request that grew it.
+- **One download of the engine.** The page fetches and compiles the wasm
+  once and hands it to every worker, including replacements. Call
+  `preload()` early to have it ready before the first `openDocument`, and
+  `wasmUrl` to serve it from elsewhere.
+- **Markup without appearances.** Highlight, underline and strike-out
+  annotations that have no appearance stream are drawn as PDF.js draws them;
+  hayro draws only appearance streams.
 - **Cancelling** with an `AbortSignal`, or `renderTask.cancel()` in compat.
 - Errors carry a `name`: `InvalidPdf`, `PasswordRequired`, `WrongPassword`,
   `UnsupportedEncryption`, `LimitExceeded`, `PageOutOfRange`, `Timeout`,

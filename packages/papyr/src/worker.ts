@@ -2,7 +2,7 @@
 // Fonts and CMaps the document needs are fetched from the package's assets the
 // first time a page asks for them.
 
-import init, { PdfDocument } from "../wasm/papyr_wasm.js";
+import init, { PdfDocument, type InitOutput } from "../wasm/papyr_wasm.js";
 import type { Envelope, RawPageInfo, RawRendered, Reply, Request } from "./protocol.js";
 
 // The worker's global scope. The full `webworker` types clash with `dom` in
@@ -16,7 +16,13 @@ let doc: PdfDocument | undefined;
 let assetsUrl = "";
 /** Pages of the open document whose fonts and CMaps are all supplied. */
 let prepared = new Set<number>();
-const ready = init({ module_or_path: new URL("./papyr_wasm_bg.wasm", import.meta.url) });
+let engine: Promise<InitOutput> | undefined;
+
+/** Starts the engine, from the page's compiled module when it sent one. */
+function start(module?: WebAssembly.Module): Promise<InitOutput> {
+  engine ??= init({ module_or_path: module ?? new URL("./papyr_wasm_bg.wasm", import.meta.url) });
+  return engine;
+}
 
 /** Asset files already fetched, by path; shared across reopenings. */
 const assets = new Map<string, Promise<Uint8Array>>();
@@ -61,7 +67,7 @@ function current(): PdfDocument {
 }
 
 async function handle(req: Request): Promise<{ result: unknown; transfer: Transferable[] }> {
-  await ready;
+  await start(req.op === "open" ? req.module : undefined);
   switch (req.op) {
     case "open": {
       assetsUrl = req.assetsUrl;
@@ -100,7 +106,8 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
   let transfer: Transferable[] = [];
   try {
     const out = await handle(req as Request);
-    reply = { id, ok: true, result: out.result };
+    const memory = (await start()).memory.buffer.byteLength;
+    reply = { id, ok: true, result: out.result, memory };
     transfer = out.transfer;
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));

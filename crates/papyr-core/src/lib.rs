@@ -32,6 +32,7 @@ mod cmaps;
 mod document;
 mod error;
 mod fonts;
+mod markup;
 mod text;
 
 pub use cmaps::PREDEFINED_CMAPS;

@@ -14,9 +14,9 @@ what a browser needs, and contribute fixes upstream.
 | **0. Spike** ✓ | Corpus, pdf.js reference harness, hayro, PDFium, lopdf and pdf-rs measured | ADR-0001 | done |
 | **1. Core crate** (in progress) | `papyr-core` over hayro: open, page count, page sizes, render, typed errors, limits, cancellation; per-document render cache | Same corpus numbers as the spike through papyr's own API; 24 hours of fuzzing, no crashes | 3 wks |
 | **2. Text** ✓ (target met; gaps below) | Text extraction in `papyr-core` (a `papyr-text` crate would need the document's internals): a hayro device that collects glyph runs into `getTextContent`-shaped items; spacing, right-to-left text, character boxes | Text similarity ≥ 0.98 against pdf.js on the text-bearing corpus | 4 wks |
-| **3. Browser package** (in progress) | wasm bindings, module-worker host, TypeScript API, `papyr/compat`, text-layer helper, fonts and CMaps loaded lazily | The demo viewer runs in Chrome, Firefox and Safari; first download under 1 MB brotli | 4 wks |
+| **3. Browser package** (done) | wasm bindings, module-worker host, TypeScript API, `papyr/compat`, text-layer helper, fonts and CMaps loaded lazily | The demo viewer runs in Chrome, Firefox and Safari; first download under 1 MB brotli | 4 wks |
 | **4. Upstream gaps** (audited; one fix ready) | Knockout and isolated groups, transfer functions, shading extents: issues and pull requests to hayro | Each gap fixed upstream or documented in papyr | 4 wks, alongside 2–3 |
-| **5. Hardening** | Nightly fuzzing, memory caps, worker recycling, browser benchmarks against pdf.js | Benchmark table in the README; no open crash bugs | 3 wks |
+| **5. Hardening** (in progress) | Nightly fuzzing, memory caps, worker recycling, browser benchmarks against pdf.js | Benchmark table in the README; no open crash bugs | 3 wks |
 | **6. Release 0.1** | Publish the crates and the npm package, host the demo | Published | 1 wk |
 
 The original plan, before the spike, had phases 1 to 4 write a parser,
@@ -172,3 +172,40 @@ replaces them.
   strike-out) that have no appearance stream, from `/QuadPoints` and `/C`,
   as pdf.js does. Two corpus pages need it, and highlights matter in
   document review.
+
+## Phase 5 status (2026-12-15)
+
+- **Fuzzing in CI was broken.** The nightly job had never fuzzed:
+  cargo-fuzz, installed as a release binary, defaulted to the musl target,
+  which the address sanitizer rejects. It now names the gnu target.
+- **Memory.** The engine is linked with a 2 GiB ceiling, so a page that
+  needs more fails with `EngineCrashed` and its worker is replaced, instead
+  of the tab running out of memory. WebAssembly memory never shrinks, so the
+  host replaces a worker that has grown by 256 MiB since its document opened
+  (`recycleAfterGrowthBytes`), after the request that grew it.
+- **One engine download.** The page fetches and compiles the wasm once and
+  passes the module to every worker, replacements included; `preload()`
+  starts it early.
+- **Markup annotations without an appearance stream** (highlight,
+  underline, strike-out) are drawn as pdf.js draws them. On the corpus: 5
+  pages better, none worse; `issue12337` and
+  `issue18768_stateful_spacing` now match pdf.js.
+- **Benchmark, Chrome, against pdf.js 6.5 in the same browser** (two runs,
+  ranges):
+
+  | | papyr | pdf.js |
+  |---|---|---|
+  | tracemonkey, 14 pages: open | 7–10 ms | 68–69 ms |
+  | first page | 21–22 ms | 44–47 ms |
+  | later pages, median | 17 ms | 21–26 ms |
+  | all pages | 332–344 ms | 532–536 ms |
+  | TAMReview, 23 pages: open | 10–11 ms | 67–69 ms |
+  | first page | 22 ms | 62–63 ms |
+  | later pages, median | 12 ms | 17 ms |
+  | all pages | 292–303 ms | 531–533 ms |
+
+  One machine (a laptop under memory pressure), two files; Firefox and
+  Safari not measured.
+- **First download:** 0.883 MB brotli (budget 1 MB).
+- **Still open:** 24 hours of clean fuzzing (phase 1's exit test), and the
+  known hayro Type 3 hang, which the host's time limit contains.

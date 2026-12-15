@@ -422,3 +422,70 @@ fn missing_cmaps_are_reported_then_used_once_supplied() {
     assert!(needs.cmaps.is_empty(), "{needs:?}");
     assert!(!doc.add_cmap("Not-A-CMap", vec![]));
 }
+
+fn annotated(annots: &[&str]) -> papyr_core::Bitmap {
+    open(papyr_core::testing::annotated_pdf(annots))
+        .render(0, &scale(1.0))
+        .unwrap()
+}
+
+/// Upper left, upper right, lower left, lower right: x 10–190, y 30–70.
+const QUAD: &str = "/QuadPoints [10 70 190 70 10 30 190 30]";
+
+#[test]
+fn a_highlight_without_an_appearance_multiplies_its_colour() {
+    let b = annotated(&[&format!(
+        "<< /Type /Annot /Subtype /Highlight /Rect [10 30 190 70] {QUAD} >>"
+    )]);
+    // Yellow over white, black stays black, white outside.
+    assert_eq!(pixel(&b, 15, 65), [255, 255, 0, 255]);
+    assert_eq!(pixel(&b, 100, 50), [0, 0, 0, 255]);
+    assert_eq!(pixel(&b, 195, 50), [255, 255, 255, 255]);
+}
+
+#[test]
+fn highlight_colour_opacity_and_corner_order() {
+    // Corners in the specification's counter-clockwise order, half-opaque blue.
+    let b = annotated(&[
+        "<< /Type /Annot /Subtype /Highlight /Rect [10 30 190 70] /C [0 0 1] /CA 0.5 \
+         /QuadPoints [10 30 190 30 190 70 10 70] >>",
+    ]);
+    let p = pixel(&b, 15, 65);
+    assert!(
+        p[0].abs_diff(128) <= 1 && p[1].abs_diff(128) <= 1 && p[2] == 255,
+        "{p:?}"
+    );
+}
+
+#[test]
+fn underline_and_strike_out_are_one_point_lines() {
+    let b = annotated(&[
+        &format!("<< /Type /Annot /Subtype /Underline /Rect [10 30 190 70] /C [1 0 0] {QUAD} >>"),
+        &format!("<< /Type /Annot /Subtype /StrikeOut /Rect [10 30 190 70] /C [0 0 1] {QUAD} >>"),
+    ]);
+    // The underline runs 30.8–31.8 pt up, so pixel row 68 is mostly red.
+    let u = pixel(&b, 100, 68);
+    assert!(u[0] == 255 && u[1] < 80 && u[2] < 80, "{u:?}");
+    assert_eq!(pixel(&b, 100, 66), [255, 255, 255, 255]);
+    // The strike-out runs 49.5–50.5 pt up: half of pixel rows 49 and 50.
+    for row in [49, 50] {
+        let s = pixel(&b, 15, row);
+        assert!(
+            s[0].abs_diff(128) <= 1 && s[1].abs_diff(128) <= 1 && s[2] == 255,
+            "{s:?}"
+        );
+    }
+    assert_eq!(pixel(&b, 15, 48), [255, 255, 255, 255]);
+}
+
+#[test]
+fn markup_with_an_appearance_or_hidden_is_left_to_hayro() {
+    let b = annotated(&[
+        &format!(
+            "<< /Type /Annot /Subtype /Highlight /Rect [10 30 190 70] {QUAD} /AP << /N 7 0 R >> >>"
+        ),
+        &format!("<< /Type /Annot /Subtype /Highlight /Rect [10 30 190 70] {QUAD} /F 2 >>"),
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Length 0 >>\nstream\n\nendstream",
+    ]);
+    assert_eq!(pixel(&b, 15, 65), [255, 255, 255, 255]);
+}

@@ -12,7 +12,15 @@ export interface Limits {
 }
 
 export type Request =
-  | { op: "open"; data: Uint8Array; password?: string; limits?: Limits; assetsUrl: string }
+  | {
+      op: "open";
+      data: Uint8Array;
+      password?: string;
+      limits?: Limits;
+      assetsUrl: string;
+      /** The engine, compiled once by the page and shared by its workers. */
+      module?: WebAssembly.Module;
+    }
   | { op: "page"; index: number }
   | { op: "render"; index: number; scale: number; background: [number, number, number, number] }
   | { op: "text"; index: number };
@@ -33,7 +41,13 @@ export interface RawRendered {
 export type Envelope = { id: number } & Request;
 
 export type Reply =
-  | { id: number; ok: true; result: unknown }
+  | {
+      id: number;
+      ok: true;
+      result: unknown;
+      /** Bytes of WebAssembly memory the worker holds; it never shrinks. */
+      memory: number;
+    }
   | {
       id: number;
       ok: false;

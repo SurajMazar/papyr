@@ -15,6 +15,7 @@ use hayro::{PixmapSettings, RenderCache, RenderSettings};
 use crate::cmaps::{self, CMapRequests};
 use crate::error::{Error, Limit, Result};
 use crate::fonts::{FontStore, StandardFont};
+use crate::markup;
 use crate::text::{Builder, Collector, TextContent};
 
 type Cache<'a> = RenderCache<'a>;
@@ -264,21 +265,25 @@ impl Document {
         let result = engine.with_dependent_mut(|pdf, cache| {
             catch_unwind(AssertUnwindSafe(|| {
                 let page = &pdf.pages()[index];
-                hayro::render(
+                let pixmap = hayro::render(
                     page,
                     cache,
                     settings,
                     &RenderSettings::default(),
                     &pixmap_settings,
-                )
+                );
+                let transform = Affine::scale(f64::from(scale))
+                    * Affine::new(page.initial_transform(true).as_coeffs());
+                (pixmap, markup::collect(page), transform)
             }))
         });
         match result {
-            Ok(pixmap) => {
+            Ok((pixmap, markups, transform)) => {
                 let (width, height) = (pixmap.width() as u32, pixmap.height() as u32);
                 // Hands over the pixmap's own buffer; unpremultiplies with SIMD,
                 // and only when some pixel is not opaque.
-                let data = pixmap.take_rgba8(ImageAlphaType::Alpha);
+                let mut data = pixmap.take_rgba8(ImageAlphaType::Alpha);
+                markup::paint(&markups, transform, &mut data, width, height);
                 Ok(Bitmap {
                     width,
                     height,

@@ -72,6 +72,30 @@ pub fn text_pdf(content: &str) -> Vec<u8> {
     ])
 }
 
+/// A 200 × 100 pt page with a black bar from (20, 40) to (180, 60) and the
+/// annotations `annots` (each a dictionary, written as PDF source).
+pub fn annotated_pdf(annots: &[&str]) -> Vec<u8> {
+    let content = b"0 0 0 rg 20 40 160 20 re f";
+    let mut stream = format!("<< /Length {} >>\nstream\n", content.len()).into_bytes();
+    stream.extend_from_slice(content);
+    stream.extend_from_slice(b"\nendstream");
+    let refs: Vec<String> = (0..annots.len())
+        .map(|i| format!("{} 0 R", 5 + i))
+        .collect();
+    let mut objects = vec![
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
+        format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R /Annots [{}] >>",
+            refs.join(" ")
+        )
+        .into_bytes(),
+        stream,
+    ];
+    objects.extend(annots.iter().map(|a| a.as_bytes().to_vec()));
+    assemble(&objects)
+}
+
 /// Numbers `objects` from 1 and writes them out with an index and trailer.
 fn assemble(objects: &[Vec<u8>]) -> Vec<u8> {
     let mut out = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n".to_vec();

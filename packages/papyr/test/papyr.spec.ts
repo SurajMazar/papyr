@@ -271,3 +271,88 @@ test("the demo viewer renders a long real-world paper", async ({ page }) => {
   await expect(page.locator('.page[data-page="1"] .text span').first()).toBeAttached();
   expect(errors).toEqual([]);
 });
+
+/** A one-page PDF of `width` × `height` points with a line of Helvetica. */
+function bigPagePdf(width: number, height: number): string {
+  const content = `BT /F1 40 Tf 100 ${height - 200} Td (Big) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>`,
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.7\n";
+  const offsets: number[] = [];
+  objects.forEach((o, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  out += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return out;
+}
+
+test("a render that runs out of engine memory fails alone, and the document keeps working", async ({ page }) => {
+  const result = await page.evaluate(async (pdf) => {
+    const { openDocument } = (window as any).papyr;
+    // 14,400 points square at scale 2 is a 28,800-pixel square bitmap: 3.3 GB,
+    // over the engine's 2 GiB ceiling. Raise papyr's own limits so the engine
+    // really tries.
+    const doc = await openDocument(new TextEncoder().encode(pdf), {
+      limits: { maxRenderPixels: 1e9, maxScale: 16 },
+      timeoutMs: 60_000,
+    });
+    let error = "";
+    try {
+      await doc.render(1, { scale: 2 });
+    } catch (e) {
+      error = (e as Error).name;
+    }
+    const small = await doc.render(1, { scale: 0.05 });
+    const text = await doc.getTextContent(1);
+    const out = { error, restarts: doc.workerRestarts, width: small.width, text: text.items.map((i: { str: string }) => i.str).join("") };
+    doc.destroy();
+    return out;
+  }, bigPagePdf(14400, 14400));
+  expect(["EngineCrashed", "WorkerError"]).toContain(result.error);
+  expect(result.restarts).toBe(1);
+  expect(result.width).toBe(720);
+  expect(result.text).toContain("Big");
+});
+
+test("a worker that grew too much is replaced between requests", async ({ page }) => {
+  const result = await page.evaluate(async (url) => {
+    const doc = await (window as any).papyr.openDocument(url, { recycleAfterGrowthBytes: 1 });
+    await doc.render(1, { scale: 4 });
+    const recycled = doc.workerRecycles;
+    const image = await doc.render(1);
+    const out = { recycled, restarts: doc.workerRestarts, width: image.width };
+    doc.destroy();
+    return out;
+  }, `${FIXTURES}/fonts-and-cmap.pdf`);
+  expect(result.recycled).toBeGreaterThanOrEqual(1);
+  expect(result.restarts).toBe(0);
+  expect(result.width).toBe(200);
+});
+
+test("the engine is downloaded once for every document and worker", async ({ page }) => {
+  let wasmFetches = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith(".wasm")) wasmFetches++;
+  });
+  await page.evaluate(async (url) => {
+    const { openDocument, preload } = (window as any).papyr;
+    await preload();
+    const a = await openDocument(url);
+    const b = await openDocument(url, { recycleAfterGrowthBytes: 1 });
+    await a.render(1);
+    await b.render(1);
+    await b.render(1);
+    a.destroy();
+    b.destroy();
+  }, `${FIXTURES}/fonts-and-cmap.pdf`);
+  expect(wasmFetches).toBe(1);
+});

@@ -8,9 +8,11 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/packages/papyr/wasm"
 cd "$root"
-# RUSTFLAGS, when set (CI sets it), replaces .cargo/config.toml's flags, so
-# add SIMD here too.
-if [[ -n "${RUSTFLAGS:-}" ]]; then export RUSTFLAGS="$RUSTFLAGS -C target-feature=+simd128"; fi
+# SIMD, and a 2 GiB ceiling on the engine's memory: a file that needs more
+# makes the engine abort, and the host replaces its worker, instead of the
+# tab running out of memory. Set here rather than only in .cargo/config.toml,
+# because RUSTFLAGS (CI sets it) replaces that file's flags.
+export RUSTFLAGS="${RUSTFLAGS:-} -C target-feature=+simd128 -C link-arg=--max-memory=2147483648"
 cargo build -q -p papyr-wasm --target wasm32-unknown-unknown --profile wasm "$@"
 rm -rf "$out" && mkdir -p "$out"
 wasm-bindgen --target web --out-dir "$out" \

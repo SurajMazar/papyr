@@ -19,6 +19,10 @@ export interface HostOptions {
   assetsUrl: string;
   workerUrl: string | URL;
   timeoutMs: number;
+  /** The engine, compiled once; without it each worker fetches and compiles its own. */
+  module?: WebAssembly.Module;
+  /** Replace the worker once its memory has grown this much since the document opened. */
+  recycleAfterGrowthBytes: number;
 }
 
 interface Job {
@@ -39,8 +43,12 @@ export class Host {
   private nextId = 1;
   private opened: Promise<{ pageCount: number }> | undefined;
   private destroyed = false;
-  /** How many times the worker was restarted, for tests and diagnostics. */
+  /** How many times the worker was restarted after a failure. */
   restarts = 0;
+  /** How many times the worker was replaced to give back memory. */
+  recycles = 0;
+  /** The worker's memory right after the document opened. */
+  private baseline = 0;
 
   constructor(private readonly options: HostOptions) {}
 
@@ -82,8 +90,8 @@ export class Host {
 
   private openRequest(): Request {
     // Send a copy: the host keeps the bytes to reopen after a restart.
-    const { data, password, limits, assetsUrl } = this.options;
-    return { op: "open", data: data.slice(), password, limits, assetsUrl };
+    const { data, password, limits, assetsUrl, module } = this.options;
+    return { op: "open", data: data.slice(), password, limits, assetsUrl, module };
   }
 
   private ensureWorker(): Worker {
@@ -121,6 +129,13 @@ export class Host {
     this.active = undefined;
     if (reply.ok) {
       settle(job, () => job.resolve(reply.result));
+      if (job.req.op === "open") {
+        this.baseline = reply.memory;
+      } else if (reply.memory - this.baseline > this.options.recycleAfterGrowthBytes) {
+        // WebAssembly memory never shrinks: a fresh worker gives it back.
+        this.recycles++;
+        this.replaceWorker();
+      }
       this.pump();
     } else if (reply.fatal) {
       this.active = job;
@@ -139,21 +154,29 @@ export class Host {
     this.active = undefined;
     if (job) settle(job, () => job.reject(error));
     if (restart && !this.destroyed) {
-      this.worker?.terminate();
-      this.worker = undefined;
       this.restarts++;
       // The open itself failing (or hanging) is not worth retrying forever.
-      if (job?.req.op !== "open" && this.opened) {
-        this.queue.unshift({
-          req: this.openRequest(),
-          timeoutMs: this.options.timeoutMs,
-          resolve: () => {},
-          reject: () => {},
-          settled: false,
-        });
+      if (job?.req.op === "open" || !this.opened) {
+        this.worker?.terminate();
+        this.worker = undefined;
+      } else {
+        this.replaceWorker();
       }
     }
     this.pump();
+  }
+
+  /** Ends the worker and reopens the document on a new one before the next request. */
+  private replaceWorker(): void {
+    this.worker?.terminate();
+    this.worker = undefined;
+    this.queue.unshift({
+      req: this.openRequest(),
+      timeoutMs: this.options.timeoutMs,
+      resolve: () => {},
+      reject: () => {},
+      settled: false,
+    });
   }
 }
 

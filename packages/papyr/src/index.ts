@@ -21,6 +21,43 @@ export interface OpenOptions {
   /** Time limit for each request, in ms. A page that takes longer fails
    * with a `Timeout` error and the worker is replaced. Default 20,000. */
   timeoutMs?: number;
+  /** The engine's `.wasm` file. Default: `papyr_wasm_bg.wasm` next to this module. */
+  wasmUrl?: string | URL;
+  /** WebAssembly memory never shrinks, so once a document's worker has grown
+   * by this many bytes since opening, it is replaced after the request that
+   * grew it. Default 256 MiB. */
+  recycleAfterGrowthBytes?: number;
+}
+
+const compiled = new Map<string, Promise<WebAssembly.Module>>();
+
+function compile(url: string): Promise<WebAssembly.Module> {
+  let module = compiled.get(url);
+  if (!module) {
+    module = (async () => {
+      try {
+        return await WebAssembly.compileStreaming(fetch(url));
+      } catch {
+        // Served without the application/wasm type, or streaming is missing.
+        const response = await fetch(url);
+        if (!response.ok) throw new PapyrError("FetchError", `could not load the engine: HTTP ${response.status}`);
+        return WebAssembly.compile(await response.arrayBuffer());
+      }
+    })();
+    module.catch(() => compiled.delete(url));
+    compiled.set(url, module);
+  }
+  return module;
+}
+
+function defaultWasmUrl(): string {
+  return new URL("./papyr_wasm_bg.wasm", import.meta.url).href;
+}
+
+/** Fetches and compiles the engine ahead of the first `openDocument`, which
+ * then starts faster. Every document's worker shares the compiled engine. */
+export async function preload(options: { wasmUrl?: string | URL } = {}): Promise<void> {
+  await compile(new URL(options.wasmUrl ?? defaultWasmUrl(), import.meta.url).href);
 }
 
 export interface PageInfo {
@@ -67,8 +104,13 @@ export async function openDocument(
   source: Uint8Array | ArrayBuffer | Blob | string | URL,
   options: OpenOptions = {},
 ): Promise<PapyrDocument> {
-  const data = await toBytes(source);
+  const [data, module] = await Promise.all([
+    toBytes(source),
+    compile(new URL(options.wasmUrl ?? defaultWasmUrl(), import.meta.url).href).catch(() => undefined),
+  ]);
   const host = new Host({
+    module,
+    recycleAfterGrowthBytes: options.recycleAfterGrowthBytes ?? 256 * 1024 * 1024,
     data,
     password: options.password,
     limits: options.limits,
@@ -107,6 +149,11 @@ export class PapyrDocument {
   /** How many times the worker had to be replaced after a time-out or crash. */
   get workerRestarts(): number {
     return this.host.restarts;
+  }
+
+  /** How many times the worker was replaced to give back memory. */
+  get workerRecycles(): number {
+    return this.host.recycles;
   }
 
   /** Size, rotation and visible area of a page. */
