@@ -207,5 +207,13 @@ replaces them.
   One machine (a laptop under memory pressure), two files; Firefox and
   Safari not measured.
 - **First download:** 0.883 MB brotli (budget 1 MB).
-- **Still open:** 24 hours of clean fuzzing (phase 1's exit test), and the
-  known hayro Type 3 hang, which the host's time limit contains.
+- **Fuzzing:** the first working CI run (15 minutes per target) found no
+  crashes. The render target found three inputs that make hayro's image
+  decoders allocate from sizes inside the image stream rather than the
+  image dictionary: up to 1.94 GB for a 32 × 32 JPEG 2000 image. They are
+  in `fuzz/known/`, with a draft issue in
+  [upstream/hayro-image-dimension-memory.md](upstream/hayro-image-dimension-memory.md).
+  In the browser the 2 GiB ceiling contains them.
+- **Still open:** 24 hours of clean fuzzing (phase 1's exit test), the
+  hayro Type 3 hang and the image-size cases above, which the host's time
+  limit and memory ceiling contain.

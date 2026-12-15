@@ -89,10 +89,11 @@ jobs:
           tool: cargo-fuzz
       - name: Seed from the public corpus
         run: scripts/fetch_corpus.sh && scripts/fuzz_seed.sh
-      # Timeouts are kept as artifacts but do not fail the run: hayro has a
-      # known hang (docs/upstream/hayro-type3-recursion.md) that would
-      # otherwise end every run before it finds anything new. Crashes and
-      # out-of-memory still fail it.
+      # Crashes fail the run. Timeouts and out-of-memory inputs are kept as
+      # artifacts but do not fail it (fork mode ignores out-of-memory by
+      # default): hayro has known cases (fuzz/known/) that would otherwise
+      # end every run before it finds anything new. Compare new artifacts
+      # with fuzz/known/ by hand.
       # cargo-fuzz installed from a release binary defaults to the musl
       # target, which the address sanitizer cannot use.
       - run: cargo fuzz run --target x86_64-unknown-linux-gnu ${{ matrix.target }} -- -fork=2 -ignore_timeouts=1 -max_total_time=900 -timeout=10 -rss_limit_mb=2048

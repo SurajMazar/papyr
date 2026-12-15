@@ -14,6 +14,7 @@ deliberate approximations stay.
 |---|---|---|
 | Non-isolated group with no effect of its own drawn as isolated (a highlight hides its text) | `issue13242` | **Fixed** on a local hayro branch: [draft PR](hayro-pass-through-groups.md). 1 page better, 625 unchanged. |
 | Non-isolated groups with an effect; knockout groups | `knockout_blend_multiply`, `knockout_nested_group_alpha` | Needs layers vello_cpu lacks: [draft issue](hayro-non-isolated-knockout-groups.md) |
+| JPX and JBIG2 images decoded at the size their stream claims, not the dictionary's (up to 1.9 GB for a 32 × 32 image) | fuzz inputs in `fuzz/known/` | [draft issue](hayro-image-dimension-memory.md) |
 | Interpretation cannot be bounded or cancelled (the Type 3 hang) | fuzz input | [draft issue](hayro-type3-recursion.md); hayro's #1052 asks for cancellation |
 | Markup annotations without an appearance stream are not drawn | `issue12337`, `issue18768_stateful_spacing`, `annotation-polyline-polygon-without-appearance` | Optional in the specification; hayro draws only appearance streams. A papyr feature: draw highlights from `/QuadPoints` and `/C`. |
 | DeviceCMYK through an ICC profile | `postscript_type4_many_outputs` | Deliberate in hayro; pdf.js uses a formula |
