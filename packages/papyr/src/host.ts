@@ -23,6 +23,10 @@ export interface HostOptions {
   module?: WebAssembly.Module;
   /** Replace the worker once its memory has grown this much since the document opened. */
   recycleAfterGrowthBytes: number;
+  /** After this long with nothing to do, replace the worker if that gives back
+   * more than `compactSlackBytes`. 0 turns it off. */
+  compactAfterIdleMs: number;
+  compactSlackBytes: number;
 }
 
 interface Job {
@@ -47,10 +51,15 @@ export class Host {
   restarts = 0;
   /** How many times the worker was replaced to give back memory. */
   recycles = 0;
+  /** How many of those were after the document went idle. */
+  compactions = 0;
+  private idleTimer: ReturnType<typeof setTimeout> | undefined;
   /** The worker's memory right after the document opened. */
   private baseline = 0;
   /** The worker's WebAssembly memory after the last request that succeeded. */
   memory = 0;
+  /** How much of `memory` the engine was using then. */
+  heap = 0;
 
   constructor(private readonly options: HostOptions) {}
 
@@ -65,6 +74,7 @@ export class Host {
     if (signal?.aborted) return Promise.reject(abortError());
     return new Promise((resolve, reject) => {
       const job: Job = { req, timeoutMs, signal, resolve, reject, settled: false };
+      clearTimeout(this.idleTimer);
       signal?.addEventListener(
         "abort",
         () => {
@@ -82,6 +92,7 @@ export class Host {
 
   destroy(): void {
     this.destroyed = true;
+    clearTimeout(this.idleTimer);
     this.worker?.terminate();
     this.worker = undefined;
     const err = new PapyrError("Destroyed", "the document was destroyed");
@@ -132,6 +143,7 @@ export class Host {
     if (reply.ok) {
       settle(job, () => job.resolve(reply.result));
       this.memory = reply.memory;
+      this.heap = reply.heap;
       if (job.req.op === "open") {
         this.baseline = reply.memory;
       } else if (reply.memory - this.baseline > this.options.recycleAfterGrowthBytes) {
@@ -140,6 +152,7 @@ export class Host {
         this.replaceWorker();
       }
       this.pump();
+      this.scheduleCompaction();
     } else if (reply.fatal) {
       this.active = job;
       this.fail(new PapyrError(reply.error.name, reply.error.message), true);
@@ -167,6 +180,22 @@ export class Host {
       }
     }
     this.pump();
+  }
+
+  /** Once nothing has run for a while, gives back the memory the engine
+   * grew to and no longer uses: a fresh worker with the document reopened. */
+  private scheduleCompaction(): void {
+    const { compactAfterIdleMs, compactSlackBytes } = this.options;
+    clearTimeout(this.idleTimer);
+    if (!compactAfterIdleMs || this.active || this.queue.length || this.destroyed) return;
+    if (this.memory - this.heap <= compactSlackBytes) return;
+    this.idleTimer = setTimeout(() => {
+      if (this.active || this.queue.length || this.destroyed || !this.worker) return;
+      this.recycles++;
+      this.compactions++;
+      this.replaceWorker();
+      this.pump();
+    }, compactAfterIdleMs);
   }
 
   /** Ends the worker and reopens the document on a new one before the next request. */

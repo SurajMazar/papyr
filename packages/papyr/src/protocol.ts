@@ -47,6 +47,8 @@ export type Reply =
       result: unknown;
       /** Bytes of WebAssembly memory the worker holds; it never shrinks. */
       memory: number;
+      /** Bytes of that memory the engine is using; the rest a new worker would give back. */
+      heap: number;
     }
   | {
       id: number;

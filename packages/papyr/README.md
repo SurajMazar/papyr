@@ -55,6 +55,9 @@ embedding it fetches that font (20–40 KB).
 - **Bounded memory**: the engine stops at 2 GiB, and a worker that has grown
   by 256 MiB since its document opened (`recycleAfterGrowthBytes`) is
   replaced between requests.
+- **Memory given back when idle**: after a second with no requests
+  (`compactAfterIdleMs`, 0 turns it off), a worker holding more than 8 MiB
+  (`compactSlackBytes`) it no longer uses is swapped for a fresh one.
 - **One engine download** for every document and worker; `preload()` starts
   it early.
 - **Cancelling** with an `AbortSignal`, or `renderTask.cancel()` in compat.

@@ -2,7 +2,7 @@
 // Fonts and CMaps the document needs are fetched from the package's assets the
 // first time a page asks for them.
 
-import init, { PdfDocument, type InitOutput } from "../wasm/papyr_wasm.js";
+import init, { PdfDocument, heapBytes, type InitOutput } from "../wasm/papyr_wasm.js";
 import type { Envelope, RawPageInfo, RawRendered, Reply, Request } from "./protocol.js";
 
 // The worker's global scope. The full `webworker` types clash with `dom` in
@@ -107,7 +107,7 @@ self.onmessage = async (event: MessageEvent<Envelope>) => {
   try {
     const out = await handle(req as Request);
     const memory = (await start()).memory.buffer.byteLength;
-    reply = { id, ok: true, result: out.result, memory };
+    reply = { id, ok: true, result: out.result, memory, heap: heapBytes() };
     transfer = out.transfer;
   } catch (e) {
     const err = e instanceof Error ? e : new Error(String(e));

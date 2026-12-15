@@ -182,7 +182,10 @@ replaces them.
   needs more fails with `EngineCrashed` and its worker is replaced, instead
   of the tab running out of memory. WebAssembly memory never shrinks, so the
   host replaces a worker that has grown by 256 MiB since its document opened
-  (`recycleAfterGrowthBytes`), after the request that grew it.
+  (`recycleAfterGrowthBytes`), after the request that grew it. After a
+  second with no requests (`compactAfterIdleMs`), a worker holding more than
+  8 MiB (`compactSlackBytes`) beyond the engine's live heap is replaced too,
+  so memory drops back to the open size between bursts of rendering.
 - **One engine download.** The page fetches and compiles the wasm once and
   passes the module to every worker, replacements included; `preload()`
   starts it early.

@@ -74,6 +74,11 @@ How it behaves:
   tab running out of memory. WebAssembly memory never shrinks, so a worker
   that has grown by 256 MiB since its document opened
   (`recycleAfterGrowthBytes`) is replaced after the request that grew it.
+- **Memory given back when idle.** After a second with no requests
+  (`compactAfterIdleMs`), a worker holding more than 8 MiB
+  (`compactSlackBytes`) beyond what the engine is using is replaced with a
+  fresh one, so a document's memory drops back to its open size between
+  bursts of rendering. `engineHeapBytes` reports what the engine is using.
 - **One download of the engine.** The page fetches and compiles the wasm
   once and hands it to every worker, including replacements. Call
   `preload()` early to have it ready before the first `openDocument`, and

@@ -18,7 +18,10 @@ crates.io.
   ceiling, and a worker replaced after a time-out, a crash or too much
   memory growth, with the document reopened.
 - **`engineMemoryBytes`** on a document: the WebAssembly memory the engine
-  holds.
+  holds; **`engineHeapBytes`**: the part of it in use.
+- **Idle compaction**: a worker holding memory it no longer uses is
+  replaced after a second without requests (`compactAfterIdleMs`,
+  `compactSlackBytes`).
 - **Speed**: in Chrome, opens files about 7× faster than PDF.js 6.5, draws
   the first page about 2–3× faster, and renders all pages about 1.6–1.8×
   faster, on two test files.

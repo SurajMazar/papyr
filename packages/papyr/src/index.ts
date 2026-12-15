@@ -27,6 +27,14 @@ export interface OpenOptions {
    * by this many bytes since opening, it is replaced after the request that
    * grew it. Default 256 MiB. */
   recycleAfterGrowthBytes?: number;
+  /** Once the document has had no request for this long, its worker is
+   * replaced if that gives back more than `compactSlackBytes`: a large page
+   * grows the engine's memory, and only a fresh worker returns it. The next
+   * request then pays for reopening the document, about the cost of
+   * `openDocument`. Default 1,000 ms; 0 turns it off. */
+  compactAfterIdleMs?: number;
+  /** See `compactAfterIdleMs`. Default 8 MiB. */
+  compactSlackBytes?: number;
 }
 
 const compiled = new Map<string, Promise<WebAssembly.Module>>();
@@ -111,6 +119,8 @@ export async function openDocument(
   const host = new Host({
     module,
     recycleAfterGrowthBytes: options.recycleAfterGrowthBytes ?? 256 * 1024 * 1024,
+    compactAfterIdleMs: options.compactAfterIdleMs ?? 1000,
+    compactSlackBytes: options.compactSlackBytes ?? 8 * 1024 * 1024,
     data,
     password: options.password,
     limits: options.limits,
@@ -161,6 +171,13 @@ export class PapyrDocument {
    * worker started; a recycled worker starts again from the open. */
   get engineMemoryBytes(): number {
     return this.host.memory;
+  }
+
+  /** Bytes of `engineMemoryBytes` the engine was using after its last
+   * request: its caches and the open document. The rest is room a large page
+   * needed, which the worker gives back once the document is idle. */
+  get engineHeapBytes(): number {
+    return this.host.heap;
   }
 
   /** Size, rotation and visible area of a page. */
