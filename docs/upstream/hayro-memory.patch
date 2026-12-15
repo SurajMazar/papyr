@@ -1,0 +1,1253 @@
+From 540fe4f0a7bd61622419a7f06939cdb3f9d29a71 Mon Sep 17 00:00:00 2001
+From: SurajMazar <49373020+SurajMazar@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 15:31:18 +0545
+Subject: [PATCH 1/5] Decode JPEGs at the size they are drawn
+
+When an image is drawn at half its size or less, decode it with
+jpeg-decoder's reduced IDCT (1/2, 1/4 or 1/8) instead of decoding it in
+full and sampling. Gray and RGB only; anything else, and images with a
+colour-key mask, take the existing path.
+
+large_jpeg_downscale: peak 65.0 -> 4.2 MB, 24 -> 6 ms.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Cargo.lock                                 |  7 ++
+ Cargo.toml                                 |  1 +
+ hayro-interpret/src/x_object/decode/mod.rs |  2 +
+ hayro-syntax/Cargo.toml                    |  3 +-
+ hayro-syntax/src/filter/dct.rs             | 97 ++++++++++++++++++++++
+ 5 files changed, 109 insertions(+), 1 deletion(-)
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 3c6c0bc..9472265 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -710,6 +710,7 @@ dependencies = [
+  "hayro-ccitt",
+  "hayro-jbig2",
+  "hayro-jpeg2000",
++ "jpeg-decoder",
+  "md5",
+  "memchr",
+  "miniz_oxide",
+@@ -859,6 +860,12 @@ dependencies = [
+  "libc",
+ ]
+ 
++[[package]]
++name = "jpeg-decoder"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "00810f1d8b74be64b13dbf3db89ac67740615d6c891f0e7b6179326533011a07"
++
+ [[package]]
+ name = "js-sys"
+ version = "0.3.95"
+diff --git a/Cargo.toml b/Cargo.toml
+index af0cee9..f58daf8 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -58,6 +58,7 @@ pdf-writer = "0.16"
+ xmlwriter = { version = "0.1" }
+ base64 = { version = "0.22" }
+ zune-jpeg = { version = "0.5", default-features = false }
++jpeg-decoder = { version = "0.3.2", default-features = false }
+ vello_cpu = { version = "0.4", default-features = false, features = ["std", "png", "u8_pipeline"] }
+ pic-scale = { version = "0.7.12", default-features = false }
+ fearless_simd = "1.0.0"
+diff --git a/hayro-interpret/src/x_object/decode/mod.rs b/hayro-interpret/src/x_object/decode/mod.rs
+index e7614da..bdd9d49 100644
+--- a/hayro-interpret/src/x_object/decode/mod.rs
++++ b/hayro-interpret/src/x_object/decode/mod.rs
+@@ -36,6 +36,8 @@ fn decode_context<'a>(
+     let color_space = obj.color_space.clone();
+     let is_indexed = obj.color_space.as_ref().is_some_and(|cs| cs.is_indexed());
+ 
++    // Averaged samples would no longer match a colour key exactly.
++    let target_dimension = target_dimension.filter(|_| dict.get::<Array<'_>>(MASK).is_none());
+     let decode_params = ImageDecodeParams {
+         is_indexed,
+         bpc: dict_bpc,
+diff --git a/hayro-syntax/Cargo.toml b/hayro-syntax/Cargo.toml
+index 82bee24..e7384ba 100644
+--- a/hayro-syntax/Cargo.toml
++++ b/hayro-syntax/Cargo.toml
+@@ -11,7 +11,7 @@ readme = "README.md"
+ 
+ [features]
+ default = ["std", "images"]
+-std = ["dep:brotli-decompressor", "hayro-ccitt?/std", "hayro-jbig2?/std", "hayro-jpeg2000?/std", "dep:rustc-hash", "zune-jpeg?/std"]
++std = ["dep:brotli-decompressor", "dep:jpeg-decoder", "hayro-ccitt?/std", "hayro-jbig2?/std", "hayro-jpeg2000?/std", "dep:rustc-hash", "zune-jpeg?/std"]
+ images = ["dep:zune-jpeg", "dep:hayro-ccitt", "dep:hayro-jbig2", "dep:hayro-jpeg2000"]
+ unsafe = [
+     "std",
+@@ -32,6 +32,7 @@ zlib-rs = { workspace = true, optional = true }
+ memchr = { workspace = true, optional = true }
+ 
+ zune-jpeg = { workspace = true, optional = true }
++jpeg-decoder = { workspace = true, optional = true }
+ hayro-ccitt = { workspace = true, optional = true }
+ hayro-jbig2 = { workspace = true, optional = true }
+ hayro-jpeg2000 = { workspace = true, optional = true }
+diff --git a/hayro-syntax/src/filter/dct.rs b/hayro-syntax/src/filter/dct.rs
+index f6993a2..464e1b6 100644
+--- a/hayro-syntax/src/filter/dct.rs
++++ b/hayro-syntax/src/filter/dct.rs
+@@ -20,6 +20,11 @@ pub(crate) fn decode(
+     // Some JPEGs have bogus oversized dimensions, so patch them from the image dictionary.
+     let data = maybe_patch_jpeg_dimensions(data, image_params)?;
+ 
++    #[cfg(feature = "std")]
++    if let Some(result) = decode_scaled(&data, params, image_params) {
++        return Some(result);
++    }
++
+     let options = DecoderOptions::default()
+         .set_max_width(u16::MAX as usize)
+         .set_max_height(u16::MAX as usize);
+@@ -94,6 +99,98 @@ pub(crate) fn decode(
+     })
+ }
+ 
++/// Decodes at 1/2, 1/4 or 1/8 size when the image is drawn at most half as
++/// large, which needs that much less memory and time. Only for plain grey and
++/// YCbCr images, where both decoders convert colour the same way.
++#[cfg(feature = "std")]
++fn decode_scaled(
++    data: &[u8],
++    params: &Dict<'_>,
++    image_params: &ImageDecodeParams,
++) -> Option<FilterResult<'static>> {
++    let (target_width, target_height) = image_params.target_dimension?;
++    if image_params
++        .num_components
++        .is_some_and(|n| !matches!(n, 1 | 3))
++        || params.get::<u8>(COLOR_TRANSFORM).is_some_and(|c| c != 1)
++    {
++        return None;
++    }
++
++    let mut decoder = jpeg_decoder::Decoder::new(data);
++    let info = {
++        decoder.read_info().ok()?;
++        decoder.info()?
++    };
++    if target_width.saturating_mul(2) > u32::from(info.width)
++        || target_height.saturating_mul(2) > u32::from(info.height)
++    {
++        return None;
++    }
++    let color_space = match info.pixel_format {
++        jpeg_decoder::PixelFormat::L8 => ImageColorSpace::Gray,
++        jpeg_decoder::PixelFormat::RGB24 => ImageColorSpace::Rgb,
++        _ => return None,
++    };
++    // An Adobe marker can make a three-component image RGB rather than YCbCr,
++    // which jpeg-decoder honours; leave those to the main decoder too.
++    if find_adobe_transform(data).is_some_and(|t| t != 1)
++        && info.pixel_format != jpeg_decoder::PixelFormat::L8
++    {
++        return None;
++    }
++
++    let (width, height) = decoder
++        .scale(
++            u16::try_from(target_width.max(1)).ok()?,
++            u16::try_from(target_height.max(1)).ok()?,
++        )
++        .ok()?;
++    let decoded = decoder.decode().ok()?;
++    let expected = usize::from(width)
++        * usize::from(height)
++        * if matches!(color_space, ImageColorSpace::Gray) {
++            1
++        } else {
++            3
++        };
++    if decoded.len() != expected {
++        return None;
++    }
++
++    Some(FilterResult {
++        data: Cow::Owned(decoded),
++        image_data: Some(ImageData {
++            alpha: None,
++            color_space: Some(color_space),
++            bits_per_component: 8,
++            width: u32::from(width),
++            height: u32::from(height),
++        }),
++    })
++}
++
++/// The transform flag of an Adobe APP14 marker, if the JPEG has one.
++#[cfg(feature = "std")]
++fn find_adobe_transform(data: &[u8]) -> Option<u8> {
++    let mut i = 2;
++    while i + 4 <= data.len() {
++        if data[i] != 0xFF {
++            return None;
++        }
++        let marker = data[i + 1];
++        if matches!(marker, 0xDA | 0xD9) {
++            return None;
++        }
++        let len = usize::from(u16::from_be_bytes([data[i + 2], data[i + 3]]));
++        if marker == 0xEE && len >= 12 && data.get(i + 4..i + 9) == Some(b"Adobe") {
++            return data.get(i + 15).copied();
++        }
++        i += 2 + len;
++    }
++    None
++}
++
+ fn maybe_patch_jpeg_dimensions<'a>(
+     data: &'a [u8],
+     image_params: &ImageDecodeParams,
+-- 
+2.50.1 (Apple Git-155)
+
+
+From c17591916239da357dd1c6a7d3737fa9cf56617b Mon Sep 17 00:00:00 2001
+From: SurajMazar <49373020+SurajMazar@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 15:31:18 +0545
+Subject: [PATCH 2/5] Decode Flate images at the size they are drawn
+
+An 8-bit image drawn at half its size or less is inflated a row at a
+time, PNG predictors applied, and box-filtered as it goes, so the
+full-size samples are never held. Otherwise the output buffer is sized
+from the image dimensions up front instead of grown by doubling.
+
+images.pdf: peak 49.6 -> 6.5 MB, 19-23 -> 16-18 ms.
+perf_images_scan_gray: 17.2 -> 8.8 MB.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ hayro-syntax/src/filter/lzw_flate.rs | 316 ++++++++++++++++++++++++++-
+ hayro-syntax/src/filter/mod.rs       |  15 +-
+ hayro-syntax/src/object/stream.rs    |  12 +-
+ 3 files changed, 331 insertions(+), 12 deletions(-)
+
+diff --git a/hayro-syntax/src/filter/lzw_flate.rs b/hayro-syntax/src/filter/lzw_flate.rs
+index 10bbc4c..880f32c 100644
+--- a/hayro-syntax/src/filter/lzw_flate.rs
++++ b/hayro-syntax/src/filter/lzw_flate.rs
+@@ -1,19 +1,243 @@
+ pub(crate) mod flate {
+     use crate::filter::predictor;
+     use crate::object::Dict;
++    use crate::object::dict::keys::{BITS_PER_COMPONENT, COLORS, COLUMNS, PREDICTOR};
++    use crate::object::stream::{FilterResult, ImageData, ImageDecodeParams};
+     use alloc::vec::Vec;
+ 
+-    pub(crate) fn decode(data: &[u8], params: &Dict<'_>) -> Option<Vec<u8>> {
++    /// `size_hint` is the expected decoded length, when known.
++    pub(crate) fn decode(
++        data: &[u8],
++        params: &Dict<'_>,
++        size_hint: Option<usize>,
++    ) -> Option<Vec<u8>> {
+         let data = zlib_body(data).unwrap_or(data);
++        // Deflate expands at most 1032 times, so a false hint cannot reserve more.
++        let hint = size_hint
++            .map(|h| h.min(data.len().saturating_mul(1032)).saturating_add(64))
++            .unwrap_or(0);
+         // Broken encoders can refer to data before the start, which should read as zeros.
+-        let decoded = inflate(data, false)
+-            .or_else(|_| inflate(data, true))
++        let decoded = inflate(data, false, hint)
++            .or_else(|_| inflate(data, true, hint))
+             .unwrap_or_else(|partial| partial);
+         predictor::apply(decoded, params)
+     }
+ 
+     const WINDOW_SIZE: usize = 32 * 1024;
+ 
++    /// Inflates a stream a buffer at a time.
++    #[cfg(feature = "unsafe")]
++    struct Inflater<'a> {
++        input: &'a [u8],
++        state: zlib_rs::Inflate,
++    }
++
++    #[cfg(feature = "unsafe")]
++    impl<'a> Inflater<'a> {
++        fn new(input: &'a [u8]) -> Self {
++            Self {
++                input,
++                state: zlib_rs::Inflate::new(false, 15),
++            }
++        }
++
++        /// Fills `out` and returns how much was written and whether the stream ended.
++        fn next(&mut self, out: &mut [u8]) -> Option<(usize, bool)> {
++            use zlib_rs::{InflateFlush, Status};
++
++            let (total_in, total_out) = (self.state.total_in(), self.state.total_out());
++            let status = self
++                .state
++                .decompress(self.input, out, InflateFlush::NoFlush)
++                .ok()?;
++            let consumed = (self.state.total_in() - total_in) as usize;
++            let written = (self.state.total_out() - total_out) as usize;
++            self.input = self.input.get(consumed..).unwrap_or_default();
++            match status {
++                Status::StreamEnd => Some((written, true)),
++                _ if consumed != 0 || written != 0 => Some((written, false)),
++                _ => None,
++            }
++        }
++    }
++
++    #[cfg(not(feature = "unsafe"))]
++    use alloc::boxed::Box;
++
++    #[cfg(not(feature = "unsafe"))]
++    struct Inflater<'a> {
++        input: &'a [u8],
++        state: Box<miniz_oxide::inflate::stream::InflateState>,
++    }
++
++    #[cfg(not(feature = "unsafe"))]
++    impl<'a> Inflater<'a> {
++        fn new(input: &'a [u8]) -> Self {
++            Self {
++                input,
++                state: miniz_oxide::inflate::stream::InflateState::new_boxed(
++                    miniz_oxide::DataFormat::Raw,
++                ),
++            }
++        }
++
++        fn next(&mut self, out: &mut [u8]) -> Option<(usize, bool)> {
++            use miniz_oxide::{MZFlush, MZStatus};
++
++            let result = miniz_oxide::inflate::stream::inflate(
++                &mut self.state,
++                self.input,
++                out,
++                MZFlush::None,
++            );
++            self.input = &self.input[result.bytes_consumed..];
++            match result.status {
++                Ok(MZStatus::StreamEnd) => Some((result.bytes_written, true)),
++                Ok(_) if result.bytes_consumed != 0 || result.bytes_written != 0 => {
++                    Some((result.bytes_written, false))
++                }
++                _ => None,
++            }
++        }
++    }
++
++    /// Averages each run of `factor` columns of summed rows into an output pixel.
++    fn reduce<const N: usize>(
++        sums: &[u16],
++        target: &mut [u8],
++        factor: usize,
++        width: usize,
++        rows: usize,
++    ) {
++        let (sums, _) = sums.as_chunks::<N>();
++        let (target, _) = target.as_chunks_mut::<N>();
++        for (x, (block, pixel)) in sums.chunks(factor).zip(target).enumerate() {
++            let count = (rows * (width - x * factor).min(factor)) as u32;
++            let mut total = [0_u32; N];
++            for sample in block {
++                for c in 0..N {
++                    total[c] += u32::from(sample[c]);
++                }
++            }
++            for c in 0..N {
++                pixel[c] = ((total[c] + count / 2) / count) as u8;
++            }
++        }
++    }
++
++    /// Decodes an 8-bit image drawn at most half as large straight to a box-filtered
++    /// copy, a row at a time, so the full-size samples are never held. Leaves
++    /// anything unusual, damaged streams included, to [`decode`].
++    pub(crate) fn decode_scaled(
++        data: &[u8],
++        params: &Dict<'_>,
++        image_params: &ImageDecodeParams,
++    ) -> Option<FilterResult<'static>> {
++        let (target_width, target_height) = image_params.target_dimension?;
++        let n = usize::from(image_params.num_components?);
++        if image_params.bpc != Some(8) || image_params.is_indexed || !(1..=4).contains(&n) {
++            return None;
++        }
++        let (width, height) = (image_params.width as usize, image_params.height as usize);
++        let factor = (width / (target_width.max(1) as usize))
++            .min(height / (target_height.max(1) as usize))
++            .min(16);
++        if factor < 2 {
++            return None;
++        }
++
++        let predictor = params.get::<u32>(PREDICTOR).unwrap_or(1);
++        let png = match predictor {
++            1 => false,
++            10..=15 => true,
++            _ => return None,
++        };
++        if png
++            && (params.get::<usize>(COLORS).unwrap_or(1) != n
++                || params.get::<usize>(BITS_PER_COMPONENT).unwrap_or(8) != 8
++                || params.get::<usize>(COLUMNS).unwrap_or(1) != width)
++        {
++            return None;
++        }
++
++        let row_len = width.checked_mul(n)?;
++        let stride = row_len + usize::from(png);
++        let (out_width, out_height) = (width.div_ceil(factor), height.div_ceil(factor));
++        let out_row = out_width * n;
++        let mut out = alloc::vec![0_u8; out_row.checked_mul(out_height)?];
++        // At most 16 rows of 255 per entry, so u16 cannot overflow.
++        let mut sums = alloc::vec![0_u16; row_len];
++        let mut row = alloc::vec![0_u8; stride];
++        let mut previous = alloc::vec![0_u8; row_len];
++        let mut buffer = alloc::vec![0_u8; 128 * 1024];
++        let mut filled = 0;
++        let mut y = 0;
++
++        let data = zlib_body(data).unwrap_or(data);
++        let mut inflater = Inflater::new(data);
++        let mut finished = false;
++
++        while y < height {
++            if finished {
++                return None;
++            }
++            let (written, done) = inflater.next(&mut buffer)?;
++            finished = done;
++
++            let mut produced = &buffer[..written];
++            while !produced.is_empty() && y < height {
++                let take = (stride - filled).min(produced.len());
++                row[filled..filled + take].copy_from_slice(&produced[..take]);
++                produced = &produced[take..];
++                filled += take;
++                if filled < stride {
++                    break;
++                }
++                filled = 0;
++
++                let samples = if png {
++                    let (filter, current) = row.split_first_mut()?;
++                    if let Some(filter) = crate::filter::png::RowFilter::from_u8(*filter) {
++                        crate::filter::png::unfilter_row(filter, n, &previous, current);
++                    }
++                    previous.copy_from_slice(current);
++                    &previous[..]
++                } else {
++                    &row[..]
++                };
++
++                for (sum, &value) in sums.iter_mut().zip(samples) {
++                    *sum += u16::from(value);
++                }
++
++                y += 1;
++                if y % factor == 0 || y == height {
++                    let rows = (y - 1) % factor + 1;
++                    let out_y = (y - 1) / factor;
++                    let target = &mut out[out_y * out_row..(out_y + 1) * out_row];
++                    match n {
++                        1 => reduce::<1>(&sums, target, factor, width, rows),
++                        3 => reduce::<3>(&sums, target, factor, width, rows),
++                        4 => reduce::<4>(&sums, target, factor, width, rows),
++                        _ => reduce::<2>(&sums, target, factor, width, rows),
++                    }
++                    sums.fill(0);
++                }
++            }
++        }
++
++        Some(FilterResult {
++            data: alloc::borrow::Cow::Owned(out),
++            image_data: Some(ImageData {
++                alpha: None,
++                color_space: None,
++                bits_per_component: 8,
++                width: out_width as u32,
++                height: out_height as u32,
++            }),
++        })
++    }
++
+     fn zlib_body(data: &[u8]) -> Option<&[u8]> {
+         let [cmf, flg, body @ ..] = data else {
+             return None;
+@@ -26,7 +250,7 @@ pub(crate) mod flate {
+     }
+ 
+     #[cfg(feature = "unsafe")]
+-    fn inflate(mut data: &[u8], zero_window: bool) -> Result<Vec<u8>, Vec<u8>> {
++    fn inflate(mut data: &[u8], zero_window: bool, hint: usize) -> Result<Vec<u8>, Vec<u8>> {
+         use zlib_rs::{Inflate, InflateFlush, Status};
+ 
+         static ZEROS: [u8; WINDOW_SIZE] = [0; WINDOW_SIZE];
+@@ -38,7 +262,7 @@ pub(crate) mod flate {
+         }
+         let mut out = Vec::new();
+         let mut written = 0;
+-        let initial = data.len().clamp(512, WINDOW_SIZE);
++        let initial = data.len().clamp(512, WINDOW_SIZE).max(hint);
+ 
+         loop {
+             out.resize((out.len() * 2).max(initial), 0);
+@@ -65,7 +289,7 @@ pub(crate) mod flate {
+     }
+ 
+     #[cfg(not(feature = "unsafe"))]
+-    fn inflate(mut data: &[u8], zero_window: bool) -> Result<Vec<u8>, Vec<u8>> {
++    fn inflate(mut data: &[u8], zero_window: bool, hint: usize) -> Result<Vec<u8>, Vec<u8>> {
+         use alloc::boxed::Box;
+         use alloc::vec;
+         use miniz_oxide::inflate::TINFLStatus;
+@@ -76,7 +300,7 @@ pub(crate) mod flate {
+         let mut decompressor = Box::<DecompressorOxide>::default();
+         let mut out = vec![0; start];
+         let mut written = start;
+-        let initial = data.len().clamp(512, WINDOW_SIZE);
++        let initial = data.len().clamp(512, WINDOW_SIZE).max(start + hint);
+ 
+         loop {
+             out.resize((out.len() * 2).max(initial), 0);
+@@ -252,6 +476,7 @@ pub(crate) mod lzw {
+ #[rustfmt::skip]
+ mod tests {
+     use crate::filter::lzw_flate::{flate, lzw};
++    use crate::object::FromBytes;
+     use crate::object::Dict;
+ 
+     #[test]
+@@ -268,7 +493,7 @@ mod tests {
+             0x78, 0x9c, 0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x7, 0x0, 0x5, 0x8c, 0x1, 0xf5,
+         ];
+ 
+-        let decoded = flate::decode(&input, &Dict::default()).unwrap();
++        let decoded = flate::decode(&input, &Dict::default(), None).unwrap();
+         assert_eq!(decoded, b"Hello");
+     }
+ 
+@@ -276,7 +501,80 @@ mod tests {
+     fn decode_flate() {
+         let input = [0xf3, 0x48, 0xcd, 0xc9, 0xc9, 0x7, 0x0];
+ 
+-        let decoded = flate::decode(&input, &Dict::default()).unwrap();
++        let decoded = flate::decode(&input, &Dict::default(), None).unwrap();
+         assert_eq!(decoded, b"Hello");
+     }
++
++    /// Averages `factor` by `factor` blocks of a full decode, as the scaled decode should.
++    fn box_filter(full: &[u8], width: usize, height: usize, n: usize, factor: usize) -> Vec<u8> {
++        let (ow, oh) = (width.div_ceil(factor), height.div_ceil(factor));
++        let mut out = vec![0; ow * oh * n];
++        for oy in 0..oh {
++            for ox in 0..ow {
++                for c in 0..n {
++                    let (mut total, mut count) = (0_u32, 0_u32);
++                    for y in oy * factor..((oy + 1) * factor).min(height) {
++                        for x in ox * factor..((ox + 1) * factor).min(width) {
++                            total += u32::from(full[(y * width + x) * n + c]);
++                            count += 1;
++                        }
++                    }
++                    out[(oy * ow + ox) * n + c] = ((total + count / 2) / count) as u8;
++                }
++            }
++        }
++        out
++    }
++
++    #[test]
++    fn decode_scaled_matches_box_filter() {
++        use crate::object::stream::ImageDecodeParams;
++        use miniz_oxide::deflate::compress_to_vec_zlib;
++
++        let (width, height) = (37_usize, 23_usize);
++        for n in [1_usize, 3, 4] {
++            let samples: Vec<u8> = (0..width * height * n)
++                .map(|i| (i * 37 % 251) as u8)
++                .collect();
++            for png in [false, true] {
++                let raw: Vec<u8> = if png {
++                    // Each row with a None filter byte, a valid PNG-predicted stream.
++                    samples
++                        .chunks(width * n)
++                        .flat_map(|row| core::iter::once(0).chain(row.iter().copied()))
++                        .collect()
++                } else {
++                    samples.clone()
++                };
++                let compressed = compress_to_vec_zlib(&raw, 6);
++                let dict = if png {
++                    alloc::format!("<< /Predictor 12 /Colors {n} /Columns {width} >>")
++                } else {
++                    alloc::format!("<< >>")
++                };
++                let params = Dict::from_bytes(dict.as_bytes()).unwrap();
++                for (target, factor) in [((18, 11), 2), ((9, 5), 4), ((3, 1), 12)] {
++                    let image = ImageDecodeParams {
++                        is_indexed: false,
++                        bpc: Some(8),
++                        num_components: Some(n as u8),
++                        target_dimension: Some(target),
++                        width: width as u32,
++                        height: height as u32,
++                    };
++                    let result = flate::decode_scaled(&compressed, &params, &image).unwrap();
++                    let data = result.image_data.unwrap();
++                    assert_eq!(
++                        (data.width as usize, data.height as usize),
++                        (width.div_ceil(factor), height.div_ceil(factor))
++                    );
++                    assert_eq!(
++                        result.data.as_ref(),
++                        box_filter(&samples, width, height, n, factor).as_slice(),
++                        "n={n} png={png} factor={factor}"
++                    );
++                }
++            }
++        }
++    }
+ }
+diff --git a/hayro-syntax/src/filter/mod.rs b/hayro-syntax/src/filter/mod.rs
+index bedc1f3..0877cfa 100644
+--- a/hayro-syntax/src/filter/mod.rs
++++ b/hayro-syntax/src/filter/mod.rs
+@@ -85,8 +85,11 @@ impl Filter {
+             Self::LzwDecode => lzw_flate::lzw::decode(data, params)
+                 .map(FilterResult::from_data)
+                 .ok_or(DecodeFailure::StreamDecode),
+-            Self::FlateDecode => lzw_flate::flate::decode(data, params)
+-                .map(FilterResult::from_data)
++            Self::FlateDecode => lzw_flate::flate::decode_scaled(data, params, image_params)
++                .or_else(|| {
++                    lzw_flate::flate::decode(data, params, image_size_hint(image_params))
++                        .map(FilterResult::from_data)
++                })
+                 .ok_or(DecodeFailure::StreamDecode),
+             Self::BrotliDecode => brotli::decode(data, params)
+                 .map(FilterResult::from_data)
+@@ -113,3 +116,11 @@ impl Filter {
+         }
+     }
+ }
++
++/// The decoded length of an image whose samples a filter produces directly,
++/// with a byte per row to spare for a PNG predictor.
++fn image_size_hint(image_params: &ImageDecodeParams) -> Option<usize> {
++    let bits = usize::from(image_params.bpc?) * usize::from(image_params.num_components?);
++    let row = (image_params.width as usize).checked_mul(bits)?.div_ceil(8);
++    (image_params.height as usize).checked_mul(row.checked_add(1)?)
++}
+diff --git a/hayro-syntax/src/object/stream.rs b/hayro-syntax/src/object/stream.rs
+index 76d2a0c..1782111 100644
+--- a/hayro-syntax/src/object/stream.rs
++++ b/hayro-syntax/src/object/stream.rs
+@@ -189,6 +189,12 @@ impl<'a> Stream<'a> {
+         let filters_and_params = self.filters_and_params();
+ 
+         let mut current: Option<FilterResult<'a>> = None;
++        // Only the last filter yields the image samples the size hint describes.
++        let last = filters_and_params.filters.len().saturating_sub(1);
++        let inner_params = ImageDecodeParams {
++            bpc: None,
++            ..image_params.clone()
++        };
+ 
+         for (i, (filter, params)) in filters_and_params
+             .filters
+@@ -203,7 +209,11 @@ impl<'a> Stream<'a> {
+             let new = filter.apply(
+                 current.as_ref().map(|c| c.data.as_ref()).unwrap_or(&data),
+                 params,
+-                image_params,
++                if i == last {
++                    image_params
++                } else {
++                    &inner_params
++                },
+             )?;
+             current = Some(new);
+         }
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 91b4146674d0d297d325dcc42dc63a2c7817ffb4 Mon Sep 17 00:00:00 2001
+From: SurajMazar <49373020+SurajMazar@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 15:31:18 +0545
+Subject: [PATCH 3/5] Convert image colours in place, in pieces
+
+When a colour space can't convert in place, convert a piece at a time
+into a small buffer and copy it back, instead of allocating a second
+full-size buffer.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ hayro-interpret/src/x_object/decode/image.rs | 23 +++++++++++++++++---
+ 1 file changed, 20 insertions(+), 3 deletions(-)
+
+diff --git a/hayro-interpret/src/x_object/decode/image.rs b/hayro-interpret/src/x_object/decode/image.rs
+index 8ecb38a..c59b659 100644
+--- a/hayro-interpret/src/x_object/decode/image.rs
++++ b/hayro-interpret/src/x_object/decode/image.rs
+@@ -161,9 +161,26 @@ impl<'a, 'b> ImageDecoder<'a, 'b> {
+             .convert_in_place(&mut decoded)
+             .is_none()
+         {
+-            let mut output = vec![0; self.ctx.width as usize * self.ctx.height as usize * 3];
+-            self.ctx.color_space.convert(&decoded, &mut output)?;
+-            decoded = output;
++            let num_components = self.ctx.color_space.num_components() as usize;
++            let pixels = self.ctx.width as usize * self.ctx.height as usize;
++            if num_components >= 3 && decoded.len() >= pixels * num_components {
++                // Each piece's RGB lands on input already read, so no second full-size buffer.
++                const PIECE: usize = 4096;
++                let mut rgb = vec![0; PIECE.min(pixels) * 3];
++                let mut start = 0;
++                while start < pixels {
++                    let count = PIECE.min(pixels - start);
++                    let input = &decoded[start * num_components..(start + count) * num_components];
++                    self.ctx.color_space.convert(input, &mut rgb[..count * 3])?;
++                    decoded[start * 3..(start + count) * 3].copy_from_slice(&rgb[..count * 3]);
++                    start += count;
++                }
++                decoded.truncate(pixels * 3);
++            } else {
++                let mut output = vec![0; pixels * 3];
++                self.ctx.color_space.convert(&decoded, &mut output)?;
++                decoded = output;
++            }
+         }
+ 
+         Some(RgbData {
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 063c0d17c208be2692ab630307311a41b3980d12 Mon Sep 17 00:00:00 2001
+From: SurajMazar <49373020+SurajMazar@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 15:31:18 +0545
+Subject: [PATCH 4/5] Bound soft-mask memory
+
+Rasterize each soft mask only over its group's bounding box, and when
+masks held for the scene pass 4 MB, rasterize what has been drawn so far
+and start a new scene, so masks are not all kept until the end of the
+page. The page pixmap is created on first rasterization.
+
+perf_transparency_soft_masks: peak 59.2 -> 13.6 MB, 73 -> 42 ms.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ hayro-interpret/src/x_object/soft_mask.rs |   9 ++
+ hayro/src/lib.rs                          | 133 ++++++++++++++++++++--
+ hayro/src/mask.rs                         |  72 ++++++++----
+ 3 files changed, 181 insertions(+), 33 deletions(-)
+
+diff --git a/hayro-interpret/src/x_object/soft_mask.rs b/hayro-interpret/src/x_object/soft_mask.rs
+index 90581c3..d261f6b 100644
+--- a/hayro-interpret/src/x_object/soft_mask.rs
++++ b/hayro-interpret/src/x_object/soft_mask.rs
+@@ -149,6 +149,15 @@ impl<'a> SoftMask<'a> {
+             .draw(&self.0.parent_resources, &mut ctx, device);
+     }
+ 
++    /// The device-space area the mask's group can paint.
++    pub fn bounds(&self) -> kurbo::Rect {
++        let [x0, y0, x1, y1] = self.0.group.bbox;
++        let local = kurbo::Rect::new(x0 as f64, y0 as f64, x1 as f64, y1 as f64).abs();
++        (self.0.root_transform * self.0.group.matrix)
++            .transform_rect_bbox(local)
++            .intersect(self.0.bbox)
++    }
++
+     /// Return the underlying mask type.
+     pub fn mask_type(&self) -> MaskType {
+         self.0.mask_type
+diff --git a/hayro/src/lib.rs b/hayro/src/lib.rs
+index f0ddb31..4670282 100644
+--- a/hayro/src/lib.rs
++++ b/hayro/src/lib.rs
+@@ -105,8 +105,26 @@ pub(crate) struct Renderer<'a> {
+     pub(crate) inside_pattern: bool,
+     pub(crate) soft_mask_cache: FxHashMap<u128, Mask>,
+     pub(crate) in_type3_glyph: bool,
++    /// Bytes of soft masks the recorded scene holds.
++    pub(crate) held_mask_bytes: usize,
++    /// Clips and groups the page has open.
++    depth: usize,
++    stages: Option<Stages>,
+ }
+ 
++/// Rasterizes the scene recorded so far into the page's pixmap and starts a
++/// new one, so that soft masks need not all live until the page is done.
++struct Stages {
++    /// Made on the first rasterization, so it is not held while the scene is built.
++    pixmap: Option<Pixmap>,
++    bg_color: AlphaColor<Srgb>,
++    resources: vello_cpu::Resources,
++    drawn: bool,
++    crop_clip: Option<(Affine, Rect)>,
++}
++
++const STAGE_MASK_BYTES: usize = 4 << 20;
++
+ impl<'r> Renderer<'r> {
+     pub(crate) fn new(ctx: &'r mut RenderContext, global: &'r GlobalState) -> Self {
+         Self {
+@@ -115,6 +133,9 @@ impl<'r> Renderer<'r> {
+             inside_pattern: false,
+             soft_mask_cache: FxHashMap::default(),
+             in_type3_glyph: false,
++            held_mask_bytes: 0,
++            depth: 0,
++            stages: None,
+         }
+     }
+ 
+@@ -151,10 +172,12 @@ impl<'a, 'r> Device<'a> for Renderer<'r> {
+     }
+ 
+     fn push_clip_path(&mut self, clip_path: &ClipPath) {
++        self.depth += 1;
+         Self::push_clip_path(self, clip_path);
+     }
+ 
+     fn push_clip_rect(&mut self, rect: &Rect) {
++        self.depth += 1;
+         Self::push_clip_rect(self, rect);
+     }
+ 
+@@ -166,15 +189,20 @@ impl<'a, 'r> Device<'a> for Renderer<'r> {
+         _: bool,
+         _: bool,
+     ) {
++        self.depth += 1;
+         Self::push_transparency_group(self, opacity, mask, blend_mode);
+     }
+ 
+     fn pop_clip(&mut self) {
++        self.depth = self.depth.saturating_sub(1);
+         Self::pop_clip(self);
++        self.maybe_stage();
+     }
+ 
+     fn pop_transparency_group(&mut self) {
++        self.depth = self.depth.saturating_sub(1);
+         Self::pop_transparency_group(self);
++        self.maybe_stage();
+     }
+ 
+     fn draw_path(&mut self, path: &BezPath, props: DrawProps<'a>, draw_mode: &DrawMode) {
+@@ -279,26 +307,80 @@ pub fn render<'a>(
+         pixmap_settings.x_scale as f64,
+         pixmap_settings.y_scale as f64,
+     ) * page.initial_transform(true).to_kurbo();
+-    render_into(
++    let stages = Stages {
++        pixmap: None,
++        bg_color: pixmap_settings.bg_color,
++        resources: vello_cpu::Resources::default(),
++        drawn: false,
++        crop_clip: None,
++    };
++    let mut stages = render_into_impl(
+         page,
+         cache,
+         interpreter_settings,
+         render_settings,
+         &mut ctx,
+         transform,
+-    );
++        Some(stages),
++    )
++    .expect("stages are handed back");
+     ctx.flush();
++    stages.rasterize(&ctx);
++    stages.pixmap.expect("rasterized")
++}
+ 
+-    let mut pixmap = Pixmap::new(ctx.width(), ctx.height());
+-    ctx.render_with(
+-        &mut pixmap,
+-        &mut vello_cpu::Resources::default(),
+-        vello_cpu::RasterizerSettings {
+-            target_init: vello_cpu::TargetInit::Clear(pixmap_settings.bg_color),
+-            ..Default::default()
+-        },
+-    );
+-    pixmap
++impl Stages {
++    fn rasterize(&mut self, ctx: &RenderContext) {
++        let target_init = if self.drawn {
++            vello_cpu::TargetInit::SrcOver
++        } else {
++            vello_cpu::TargetInit::Clear(self.bg_color)
++        };
++        let pixmap = self
++            .pixmap
++            .get_or_insert_with(|| Pixmap::new(ctx.width(), ctx.height()));
++        ctx.render_with(
++            pixmap,
++            &mut self.resources,
++            vello_cpu::RasterizerSettings {
++                target_init,
++                ..Default::default()
++            },
++        );
++        self.drawn = true;
++    }
++}
++
++impl Renderer<'_> {
++    /// Between top-level groups, rasterizes the scene once its soft masks
++    /// grow large, then starts a new scene with the page's clip.
++    fn maybe_stage(&mut self) {
++        let base_depth = match &self.stages {
++            Some(s) if s.crop_clip.is_some() => 1,
++            Some(_) => 0,
++            None => return,
++        };
++        if self.depth != base_depth || self.held_mask_bytes < STAGE_MASK_BYTES {
++            return;
++        }
++        let Some(stages) = self.stages.as_mut() else {
++            return;
++        };
++        if stages.crop_clip.is_some() {
++            self.ctx.pop_clip();
++        }
++        self.ctx.flush();
++        stages.rasterize(self.ctx);
++        self.ctx.reset();
++        self.ctx
++            .set_aliasing_threshold(self.global.aliasing_threshold);
++        if let Some((transform, rect)) = stages.crop_clip {
++            self.ctx.set_transform(transform);
++            self.ctx.push_clip_rect(&rect);
++        }
++        self.soft_mask_cache.clear();
++        self.held_mask_bytes = 0;
++    }
+ }
+ 
+ /// Render a page into the given [`RenderContext`] with the given transform.
+@@ -310,6 +392,26 @@ pub fn render_into<'a>(
+     ctx: &mut RenderContext,
+     transform: Affine,
+ ) {
++    render_into_impl(
++        page,
++        cache,
++        interpreter_settings,
++        render_settings,
++        ctx,
++        transform,
++        None,
++    );
++}
++
++fn render_into_impl<'a>(
++    page: &'a Page<'a>,
++    cache: &RenderCache<'a>,
++    interpreter_settings: &InterpreterSettings,
++    render_settings: &RenderSettings,
++    ctx: &mut RenderContext,
++    transform: Affine,
++    stages: Option<Stages>,
++) -> Option<Stages> {
+     let target = Rect::new(0.0, 0.0, ctx.width() as f64, ctx.height() as f64);
+     let mut state = Context::new(
+         transform,
+@@ -325,6 +427,7 @@ pub fn render_into<'a>(
+ 
+     let global = GlobalState::new(cache, render_settings);
+     let mut device = Renderer::new(ctx, &global);
++    device.stages = stages;
+     let crop_box = page.intersected_crop_box().to_kurbo();
+     let [a, b, c, d, _, _] = transform.as_coeffs();
+     let axis_aligned = (b == 0.0 && c == 0.0) || (a == 0.0 && d == 0.0);
+@@ -336,13 +439,19 @@ pub fn render_into<'a>(
+     if clip_crop_box {
+         device.ctx.set_transform(transform);
+         device.ctx.push_clip_rect(&crop_box);
++        device.depth += 1;
++        if let Some(s) = device.stages.as_mut() {
++            s.crop_clip = Some((transform, crop_box));
++        }
+     }
+ 
+     interpret_page(page, &mut state, &mut device);
+ 
+     if clip_crop_box {
++        device.depth -= 1;
+         device.pop_clip();
+     }
++    device.stages.take()
+ }
+ 
+ #[doc(hidden)]
+diff --git a/hayro/src/mask.rs b/hayro/src/mask.rs
+index 60438c7..b34110f 100644
+--- a/hayro/src/mask.rs
++++ b/hayro/src/mask.rs
+@@ -13,6 +13,7 @@ impl Renderer<'_> {
+             let width = self.ctx.width();
+             let height = self.ctx.height();
+ 
++            self.held_mask_bytes += usize::from(width) * usize::from(height);
+             self.soft_mask_cache
+                 .entry(m.cache_key())
+                 .or_insert_with(|| draw_soft_mask(m, settings, width, height, global))
+@@ -43,6 +44,7 @@ impl Renderer<'_> {
+                 let width = self.ctx.width();
+                 let height = self.ctx.height();
+ 
++                self.held_mask_bytes += usize::from(width) * usize::from(height);
+                 self.soft_mask_cache
+                     .entry(m.cache_key())
+                     .or_insert_with(|| draw_soft_mask(&m, settings, width, height, global))
+@@ -69,12 +71,11 @@ fn draw_soft_mask(
+     let mut renderer = Renderer::new(&mut ctx, global);
+ 
+     let bg_color = mask.background_color().to_rgba();
++    let bg = AlphaColor::<Srgb>::new(bg_color.components());
+     let apply_bg = bg_color.to_rgba8() != BLACK.to_rgba8().to_u8_array();
+ 
+     if apply_bg {
+-        renderer
+-            .ctx
+-            .set_paint(AlphaColor::<Srgb>::new(bg_color.components()));
++        renderer.ctx.set_paint(bg);
+         renderer
+             .ctx
+             .fill_rect(&Rect::new(0.0, 0.0, width as f64, height as f64));
+@@ -87,31 +88,60 @@ fn draw_soft_mask(
+         renderer.ctx.pop_layer();
+     }
+ 
+-    let mut pix = Pixmap::new(width, height);
+-    renderer.ctx.flush();
+-    let mut resources = vello_cpu::Resources::default();
+-    renderer.ctx.render(&mut pix, &mut resources);
+-
+-    let mut rendered_mask = match mask.mask_type() {
+-        MaskType::Luminosity => Mask::new_luminance(&pix),
+-        MaskType::Alpha => Mask::new_alpha(&pix),
++    // Only the group's area can differ from the background.
++    let area =
++        mask.bounds()
++            .inflate(1.0, 1.0)
++            .intersect(Rect::new(0.0, 0.0, width as f64, height as f64));
++    let (x0, y0) = (
++        area.x0.floor().max(0.0) as u16,
++        area.y0.floor().max(0.0) as u16,
++    );
++    let (x1, y1) = (
++        (area.x1.ceil().min(width as f64) as u16).max(x0),
++        (area.y1.ceil().min(height as f64) as u16).max(y0),
++    );
++
++    let luminosity = matches!(mask.mask_type(), MaskType::Luminosity);
++    let value = |p: vello_cpu::color::PremulRgba8| {
++        if luminosity {
++            let luma = (p.r as f32 * 0.2126 + p.g as f32 * 0.7152 + p.b as f32 * 0.0722) / 255.0;
++            (luma * 255.0 + 0.5) as u8
++        } else {
++            p.a
++        }
++    };
++    let outside = if apply_bg && luminosity {
++        value(bg.premultiply().to_rgba8())
++    } else {
++        0
+     };
+ 
+-    if let Some(transfer_function) = mask.transfer_function() {
+-        // TODO: Allow deconstructing a mask in Vello CPU.
+-        let mut map = Vec::with_capacity(
+-            usize::from(rendered_mask.width()) * usize::from(rendered_mask.height()),
++    let mut map = vec![outside; usize::from(width) * usize::from(height)];
++    if x1 > x0 && y1 > y0 {
++        let mut pix = Pixmap::new(x1 - x0, y1 - y0);
++        renderer.ctx.flush();
++        let mut resources = vello_cpu::Resources::default();
++        renderer.ctx.render_with(
++            &mut pix,
++            &mut resources,
++            vello_cpu::RasterizerSettings {
++                offset: (-i32::from(x0), -i32::from(y0)),
++                ..Default::default()
++            },
+         );
+-
+-        for y in 0..rendered_mask.height() {
+-            for x in 0..rendered_mask.width() {
+-                map.push(rendered_mask.sample(x, y));
++        let area_width = usize::from(x1 - x0);
++        for (row, pixels) in pix.data().chunks_exact(area_width).enumerate() {
++            let start = (usize::from(y0) + row) * usize::from(width) + usize::from(x0);
++            for (out, p) in map[start..start + area_width].iter_mut().zip(pixels) {
++                *out = value(*p);
+             }
+         }
++    }
+ 
++    if let Some(transfer_function) = mask.transfer_function() {
+         transfer_function.apply_to(&mut map);
+-        rendered_mask = Mask::from_parts(map, rendered_mask.width(), rendered_mask.height());
+     }
+ 
+-    rendered_mask
++    Mask::from_parts(map, width, height)
+ }
+-- 
+2.50.1 (Apple Git-155)
+
+
+From 7f2e00529c00d8d5661f6f6b9ea6bcd2ada5a61f Mon Sep 17 00:00:00 2001
+From: SurajMazar <49373020+SurajMazar@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 15:31:18 +0545
+Subject: [PATCH 5/5] Store shading textures as RGBA8
+
+The shading canvas is only written while drawing and is quantised to
+8 bits by every caller, so keep it as RGBA8 instead of four f32s.
+
+perf_shadings_mesh_patches: peak 13.4 -> 8.8 MB, same speed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ hayro-interpret/src/canvas.rs           | 14 +++++++++++---
+ hayro-interpret/src/encode.rs           |  8 ++++++--
+ hayro-interpret/src/function_shading.rs |  3 ++-
+ hayro-interpret/src/gradient.rs         | 22 ++++++++++++++++++++++
+ 4 files changed, 41 insertions(+), 6 deletions(-)
+
+diff --git a/hayro-interpret/src/canvas.rs b/hayro-interpret/src/canvas.rs
+index 8fc87ec..82c792d 100644
+--- a/hayro-interpret/src/canvas.rs
++++ b/hayro-interpret/src/canvas.rs
+@@ -3,7 +3,15 @@ use kurbo::{Point, Rect};
+ pub(crate) struct Canvas {
+     pub(crate) width: usize,
+     pub(crate) height: usize,
+-    pub(crate) pixels: Vec<[f32; 4]>,
++    /// Straight RGBA8: callers quantise to 8 bits anyway, and nothing reads a pixel
++    /// back while drawing, so floats would only take four times the memory.
++    pub(crate) pixels: Vec<[u8; 4]>,
++}
++
++/// Quantises a straight RGBA colour with components in `0..=1`.
++#[inline]
++pub(crate) fn to_rgba8(color: [f32; 4]) -> [u8; 4] {
++    color.map(|c| (c * 255.0 + 0.5) as u8)
+ }
+ 
+ impl Canvas {
+@@ -13,7 +21,7 @@ impl Canvas {
+         Self {
+             width,
+             height,
+-            pixels: vec![background; width * height],
++            pixels: vec![to_rgba8(background); width * height],
+         }
+     }
+ 
+@@ -81,7 +89,7 @@ impl Canvas {
+             }
+ 
+             for pixel in &mut self.pixels[y * self.width + start..y * self.width + end] {
+-                *pixel = shade(&value);
++                *pixel = to_rgba8(shade(&value));
+ 
+                 for c in 0..N {
+                     value[c] += dx[c];
+diff --git a/hayro-interpret/src/encode.rs b/hayro-interpret/src/encode.rs
+index a4d8a62..35648c3 100644
+--- a/hayro-interpret/src/encode.rs
++++ b/hayro-interpret/src/encode.rs
+@@ -142,7 +142,11 @@ impl EncodedShadingPattern {
+             EncodedShadingType::Dummy(_) => {}
+         }
+ 
+-        canvas.pixels.into_iter().for_each(f);
++        canvas
++            .pixels
++            .into_iter()
++            .map(|pixel| pixel.map(|c| f32::from(c) / 255.0))
++            .for_each(f);
+ 
+         (width, height, grid_transform)
+     }
+@@ -301,7 +305,7 @@ pub(crate) enum RadialAxialParams {
+ 
+ impl EncodedRadialAxialShading {
+     fn draw(&self, canvas: &mut Canvas, transform: Affine, pattern: &EncodedShadingPattern) {
+-        let lut = function_lut(&self.function, self.domain, pattern);
++        let lut = function_lut(&self.function, self.domain, pattern).to_rgba8();
+         let to_shading = transform.inverse();
+         let (x_advance, y_advance) = x_y_advances(&to_shading);
+         let mut row_start = to_shading * Point::new(0.5, 0.5);
+diff --git a/hayro-interpret/src/function_shading.rs b/hayro-interpret/src/function_shading.rs
+index 0919439..dc74c11 100644
+--- a/hayro-interpret/src/function_shading.rs
++++ b/hayro-interpret/src/function_shading.rs
+@@ -172,7 +172,8 @@ fn fill_cell(
+ 
+             if inside || sampler.contains(center) {
+                 let position = [column - x, row - y].map(|o| (o as f32 + 0.5) / size as f32);
+-                canvas.pixels[row * canvas.width + column] = color(center, position);
++                canvas.pixels[row * canvas.width + column] =
++                    crate::canvas::to_rgba8(color(center, position));
+             }
+         }
+     }
+diff --git a/hayro-interpret/src/gradient.rs b/hayro-interpret/src/gradient.rs
+index df1f87b..cca924e 100644
+--- a/hayro-interpret/src/gradient.rs
++++ b/hayro-interpret/src/gradient.rs
+@@ -160,6 +160,17 @@ pub(crate) struct ColorLut {
+     colors: Vec<[f32; 4]>,
+ }
+ 
++pub(crate) struct ColorLut8 {
++    colors: Vec<[u8; 4]>,
++}
++
++impl ColorLut8 {
++    pub(crate) fn get(&self, t: f32) -> [u8; 4] {
++        let last = self.colors.len() - 1;
++        self.colors[((t * last as f32 + 0.5) as usize).min(last)]
++    }
++}
++
+ impl ColorLut {
+     fn new(stops: &[SvgGradientStop]) -> Self {
+         let min_gap = stops
+@@ -196,6 +207,17 @@ impl ColorLut {
+     }
+ 
+     #[inline]
++    /// The colours quantised to RGBA8, for drawing into a canvas.
++    pub(crate) fn to_rgba8(&self) -> ColorLut8 {
++        ColorLut8 {
++            colors: self
++                .colors
++                .iter()
++                .map(|&c| crate::canvas::to_rgba8(c))
++                .collect(),
++        }
++    }
++
+     pub(crate) fn get(&self, t: f32) -> [f32; 4] {
+         let last = self.colors.len() - 1;
+         self.colors[((t * last as f32 + 0.5) as usize).min(last)]
+-- 
+2.50.1 (Apple Git-155)
+

@@ -25,3 +25,4 @@ deliberate approximations stay.
 | BrotliDecode | `Brotli-Prototype-FileA`, `brotli-predictors` | **Fixed** on a local hayro branch: [draft PR](hayro-brotli-decode.md), for hayro's #1356. The 25-page file opens and matches pdf.js; all other pages unchanged. |
 | A device hook at form XObject boundaries (text spacing) | qpdf set | hayro's #1682 asks for it |
 | The per-glyph stretch of substituted fonts is not exposed | text spacing | Small public API; worth an issue once #1682 settles |
+| Images and soft masks held at full size when drawn small; shading textures stored as floats | `large_jpeg_downscale`, `images`, `22060_A1_01_Plans`, `perf_transparency_soft_masks`, `perf_shadings_mesh_patches` | **Fixed** on a local hayro branch: [draft](hayro-memory.md), five commits. Peaks fall by 35–94% on those files; matching pages against pdf.js unchanged. |
