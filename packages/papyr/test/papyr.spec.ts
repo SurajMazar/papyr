@@ -20,13 +20,17 @@ test("opens a file, reports its pages, and renders one", async ({ page }) => {
     const image: ImageData = await doc.render(1, { scale: 2 });
     let ink = 0;
     for (let i = 0; i < image.data.length; i += 4) if (image.data[i]! < 128) ink++;
+    const memory = doc.engineMemoryBytes;
     doc.destroy();
-    return { pageCount: doc.pageCount, info, width: image.width, height: image.height, ink };
+    return { pageCount: doc.pageCount, info, width: image.width, height: image.height, ink, memory };
   }, `${FIXTURES}/fonts-and-cmap.pdf`);
   expect(result.pageCount).toBe(1);
   expect(result.info).toMatchObject({ pageNumber: 1, width: 200, height: 100, rotation: 0, view: [0, 0, 200, 100] });
   expect([result.width, result.height]).toEqual([400, 200]);
   expect(result.ink).toBeGreaterThan(500);
+  // The engine's WebAssembly memory, in whole 64 KiB pages.
+  expect(result.memory).toBeGreaterThan(0);
+  expect(result.memory % 65536).toBe(0);
 });
 
 test("fetches standard fonts and CMaps only when a page needs them", async ({ page }) => {

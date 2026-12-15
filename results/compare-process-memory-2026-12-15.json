@@ -1,0 +1,288 @@
+[
+  {
+    "name": "tracemonkey.pdf",
+    "papyr": {
+      "peakGrowth": 189906944,
+      "ok": true,
+      "rendered": 14
+    },
+    "pdf.js": {
+      "peakGrowth": 167739392,
+      "ok": true,
+      "rendered": 14
+    }
+  },
+  {
+    "name": "TAMReview.pdf",
+    "papyr": {
+      "peakGrowth": 184582144,
+      "ok": true,
+      "rendered": 23
+    },
+    "pdf.js": {
+      "peakGrowth": 138248192,
+      "ok": true,
+      "rendered": 23
+    }
+  },
+  {
+    "name": "GeoTopo.pdf",
+    "papyr": {
+      "peakGrowth": 291028992,
+      "ok": true,
+      "rendered": 117
+    },
+    "pdf.js": {
+      "peakGrowth": 470024192,
+      "ok": true,
+      "rendered": 117
+    }
+  },
+  {
+    "name": "arabic_rtl_logical_order.pdf",
+    "papyr": {
+      "peakGrowth": 51544064,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 38584320,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "SimFang-variant.pdf",
+    "papyr": {
+      "peakGrowth": 64028672,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 47529984,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "22060_A1_01_Plans.pdf",
+    "papyr": {
+      "peakGrowth": 213286912,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 375308288,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "issue-1688a.pdf",
+    "papyr": {
+      "peakGrowth": 64536576,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 33177600,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "perf_shadings_mesh_patches.pdf",
+    "papyr": {
+      "peakGrowth": 84131840,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 85884928,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "perf_transparency_soft_masks.pdf",
+    "papyr": {
+      "peakGrowth": 173768704,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 106790912,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "large_jpeg_downscale.pdf",
+    "papyr": {
+      "peakGrowth": 146571264,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 36569088,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "images.pdf",
+    "papyr": {
+      "peakGrowth": 113688576,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 273252352,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "bug_jpx.pdf",
+    "papyr": {
+      "peakGrowth": 97206272,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 72744960,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "perf_codecs_ccitt.pdf",
+    "papyr": {
+      "peakGrowth": 105054208,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 158220288,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "perf_images_scan_gray.pdf",
+    "papyr": {
+      "peakGrowth": 88293376,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 207405056,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "issue12337.pdf",
+    "papyr": {
+      "peakGrowth": 192839680,
+      "ok": true,
+      "rendered": 14
+    },
+    "pdf.js": {
+      "peakGrowth": 94961664,
+      "ok": true,
+      "rendered": 14
+    }
+  },
+  {
+    "name": "type3_advance.pdf",
+    "papyr": {
+      "peakGrowth": 62701568,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 34635776,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "22060_A1_01_Plans.truncated.pdf",
+    "papyr": {
+      "peakGrowth": 171638784,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 84852736,
+      "ok": false,
+      "rendered": 0
+    }
+  },
+  {
+    "name": "bug1771477.truncated.pdf",
+    "papyr": {
+      "peakGrowth": 108740608,
+      "ok": true,
+      "rendered": 1
+    },
+    "pdf.js": {
+      "peakGrowth": 27328512,
+      "ok": false,
+      "rendered": 0
+    }
+  },
+  {
+    "name": "tracemonkey_annotation_on_page_8.badxref.pdf",
+    "papyr": {
+      "peakGrowth": 181059584,
+      "ok": true,
+      "rendered": 14
+    },
+    "pdf.js": {
+      "peakGrowth": 166756352,
+      "ok": true,
+      "rendered": 14
+    }
+  },
+  {
+    "name": "Brotli-Prototype-FileA.pdf",
+    "papyr": {
+      "peakGrowth": 43466752,
+      "ok": false,
+      "rendered": 0
+    },
+    "pdf.js": {
+      "peakGrowth": 360857600,
+      "ok": true,
+      "rendered": 25
+    }
+  },
+  {
+    "name": "inspect.pdf",
+    "papyr": {
+      "peakGrowth": 26968064,
+      "ok": false,
+      "rendered": 0
+    },
+    "pdf.js": {
+      "peakGrowth": 33292288,
+      "ok": true,
+      "rendered": 1
+    }
+  },
+  {
+    "name": "type3-recursion.pdf",
+    "papyr": {
+      "peakGrowth": 76627968,
+      "ok": true,
+      "rendered": 0
+    },
+    "pdf.js": {
+      "peakGrowth": 36175872,
+      "ok": true,
+      "rendered": 1
+    }
+  }
+]

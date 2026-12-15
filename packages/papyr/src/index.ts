@@ -156,6 +156,13 @@ export class PapyrDocument {
     return this.host.recycles;
   }
 
+  /** Bytes of WebAssembly memory the engine held after its last request.
+   * It never shrinks, so it is also the most the engine has needed since its
+   * worker started; a recycled worker starts again from the open. */
+  get engineMemoryBytes(): number {
+    return this.host.memory;
+  }
+
   /** Size, rotation and visible area of a page. */
   getPage(pageNumber: number): Promise<PageInfo> {
     const index = this.index(pageNumber);

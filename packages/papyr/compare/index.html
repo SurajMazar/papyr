@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>papyr vs pdf.js</title>
+<link rel="stylesheet" href="./compare.css">
+</head>
+<body>
+<header>
+  <h1>papyr vs pdf.js</h1>
+  <p class="lede">Both engines open the same PDFs in this browser, one after the other, and render every page into a canvas.
+    The page measures how long each takes, how much memory each holds, and what fails.</p>
+  <p id="env" class="env">Loading the engines…</p>
+</header>
+
+<section class="controls" aria-label="Run settings">
+  <label>Scale
+    <select id="scale">
+      <option value="1">1× (72 dpi)</option>
+      <option value="1.5" selected>1.5× (108 dpi)</option>
+      <option value="2">2× (144 dpi)</option>
+    </select>
+  </label>
+  <label>Pages per file
+    <select id="maxPages">
+      <option value="Infinity" selected>All</option>
+      <option value="30">First 30</option>
+      <option value="10">First 10</option>
+    </select>
+  </label>
+  <label>Time limit per step
+    <select id="timeout">
+      <option value="10000">10 s</option>
+      <option value="20000" selected>20 s</option>
+      <option value="60000">60 s</option>
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" id="memory" checked> Measure memory</label>
+  <span class="spacer"></span>
+  <label class="button secondary" for="files">Add your PDFs…</label>
+  <input type="file" id="files" accept="application/pdf,.pdf" multiple hidden>
+  <button id="run" disabled>Run selected</button>
+  <button id="stop" class="secondary" hidden>Stop</button>
+  <button id="export" class="secondary" disabled>Export JSON</button>
+</section>
+
+<p id="status" class="status" role="status" aria-live="polite"></p>
+
+<section id="summary" class="summary" hidden aria-label="Summary"></section>
+
+<section aria-label="Files">
+  <div class="table-wrap">
+  <table id="results">
+    <thead>
+      <tr>
+        <th class="sel"><input type="checkbox" id="all" checked aria-label="Select every file"></th>
+        <th>File</th>
+        <th class="num">Pages</th>
+        <th class="num">Open</th>
+        <th class="num">First page</th>
+        <th class="num">Median page</th>
+        <th class="num">All pages</th>
+        <th class="num">Faster</th>
+        <th class="num">Memory</th>
+        <th>Errors</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  </div>
+  <p class="drop-hint">Drop PDFs anywhere on this page to add them. They stay in this browser.</p>
+</section>
+
+<section class="notes" aria-label="How to read this">
+  <h2>How to read this</h2>
+  <ul>
+    <li>Each cell shows <span class="tag papyr">papyr</span> above <span class="tag pdfjs">pdf.js</span>. The faster or smaller one is in bold.</li>
+    <li><b>Open</b> parses the file. <b>First page</b> includes loading fonts the page needs. <b>All pages</b> runs from open to the last page.</li>
+    <li><b>Memory</b> is what each engine holds after its last page, before the document closes: its worker's JavaScript heap, papyr's WebAssembly memory, and what the page itself grew by. It cannot see decoded images or canvas pixels, which live in the browser's own memory. pdf.js hands JPEGs to the browser to decode, so on image-heavy files this flatters pdf.js; <code>node scripts/compare.mjs --process-memory</code> measures the whole browser instead. It needs Chrome and a cross-origin isolated page. An ordinary Chrome window answers each measurement only at its next garbage collection, which can take 20 s, so the box starts unticked there; <code>node scripts/compare.mjs</code> runs everything in a Chrome that measures at once.</li>
+    <li>The engines take turns going first, file by file, and both warm up on one file before timing starts.</li>
+    <li>pdf.js gets its CMaps, standard fonts, ICC profiles and WebAssembly decoders, as its documentation recommends.</li>
+    <li>Click a row to see both engines' first page side by side, and every error message.</li>
+  </ul>
+</section>
+
+<dialog id="detail" aria-labelledby="detail-title">
+  <form method="dialog" class="close"><button aria-label="Close">×</button></form>
+  <h2 id="detail-title"></h2>
+  <div class="pair">
+    <figure><figcaption><span class="tag papyr">papyr</span></figcaption><div id="thumb-papyr" class="thumb"></div></figure>
+    <figure><figcaption><span class="tag pdfjs">pdf.js</span></figcaption><div id="thumb-pdfjs" class="thumb"></div></figure>
+  </div>
+  <div id="detail-body"></div>
+</dialog>
+
+<script type="module" src="./compare.js"></script>
+</body>
+</html>

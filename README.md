@@ -168,6 +168,29 @@ same page counts, and every rendered page pixel-identical. After
 papyr's text against PDF.js. Fuzzing is in
 [fuzz/README.md](fuzz/README.md).
 
+### Comparing with PDF.js
+
+`packages/papyr/compare/` is a page that renders the same PDFs with papyr and
+with PDF.js in the browser and compares their speed, memory and failures, file
+by file, with both engines' first page side by side. It loads 22 sample files
+from the corpus, and you can drop in your own; they stay in the browser.
+
+```bash
+scripts/fetch_corpus.sh                       # the sample PDFs
+(cd spike/ref-js && npm ci)                   # PDF.js 6.5
+(cd packages/papyr && npm ci && npm run build)
+node packages/papyr/scripts/serve.mjs 8791 /packages/papyr/compare/
+```
+
+Then open http://127.0.0.1:8791/. The server sends the cross-origin isolation
+headers the page needs to measure memory.
+
+`node packages/papyr/scripts/compare.mjs` runs every sample in Chrome and
+saves the results in `results/`. With `--process-memory`, each engine renders
+each file alone in a fresh Chrome while the script samples the memory of all
+Chrome's processes; this counts decoded images and canvas pixels, which the
+page's own measurement cannot see.
+
 ## Reproducing the spike
 
 Needs Rust with the `wasm32-unknown-unknown` target, `wasm-bindgen-cli`

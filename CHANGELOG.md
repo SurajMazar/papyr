@@ -17,6 +17,8 @@ crates.io.
 - **Robustness in the browser**: a time limit per request, a 2 GiB memory
   ceiling, and a worker replaced after a time-out, a crash or too much
   memory growth, with the document reopened.
+- **`engineMemoryBytes`** on a document: the WebAssembly memory the engine
+  holds.
 - **Speed**: in Chrome, opens files about 7× faster than PDF.js 6.5, draws
   the first page about 2–3× faster, and renders all pages about 1.6–1.8×
   faster, on two test files.

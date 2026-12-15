@@ -49,6 +49,8 @@ export class Host {
   recycles = 0;
   /** The worker's memory right after the document opened. */
   private baseline = 0;
+  /** The worker's WebAssembly memory after the last request that succeeded. */
+  memory = 0;
 
   constructor(private readonly options: HostOptions) {}
 
@@ -129,6 +131,7 @@ export class Host {
     this.active = undefined;
     if (reply.ok) {
       settle(job, () => job.resolve(reply.result));
+      this.memory = reply.memory;
       if (job.req.op === "open") {
         this.baseline = reply.memory;
       } else if (reply.memory - this.baseline > this.options.recycleAfterGrowthBytes) {
