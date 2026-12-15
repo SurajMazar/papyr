@@ -44,10 +44,12 @@
     </select>
   </label>
   <label class="check"><input id="sync" type="checkbox" checked> Scroll together</label>
+  <label class="check" id="memory-label"><input id="memory" type="checkbox"> Measure memory</label>
   <span class="spacer"></span>
   <button id="start" type="button" disabled>Start</button>
 </section>
 <p id="note" class="status">“Both at once” is the truest picture of a page with two viewers, but the engines share the browser’s main thread to paint. “One, then the other” gives each the machine to itself; the first to go alternates each time.</p>
+<p id="memory-note" class="memory-note">Memory counts what each engine holds once its pages are drawn: its worker, papyr’s WebAssembly memory, and in “One, then the other” what it keeps on the page. It leaves out the drawn pages’ pixels, the same for both, and images the browser decodes for pdf.js; <code>node packages/papyr/scripts/compare.mjs --process-memory</code> measures the whole browser.</p>
 
 <main class="lanes">
   <section class="lane" id="lane-papyr" data-engine="papyr" aria-label="papyr">
@@ -56,6 +58,7 @@
       <div class="clock" data-role="clock">0 ms</div>
       <div class="lane-status" data-role="status" aria-live="polite">Ready</div>
       <div class="lane-facts" data-role="facts"></div>
+      <div class="lane-memory" data-role="memory"></div>
     </div>
     <div class="pages" data-role="pages"></div>
   </section>
@@ -65,6 +68,7 @@
       <div class="clock" data-role="clock">0 ms</div>
       <div class="lane-status" data-role="status" aria-live="polite">Ready</div>
       <div class="lane-facts" data-role="facts"></div>
+      <div class="lane-memory" data-role="memory"></div>
     </div>
     <div class="pages" data-role="pages"></div>
   </section>

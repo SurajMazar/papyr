@@ -1,8 +1,10 @@
 # hayro: a recursive Type 3 glyph hangs the renderer
 
-**Status:** found 2026-12-14 by fuzzing papyr-pdf; not yet reported upstream
-(waiting for the owner's go-ahead). The diagrams and charts are in a private
-report artifact; the numbers below are the same.
+**Status:** found 2026-12-14 by fuzzing papyr-pdf. Fixed on a local hayro
+branch (`type3-recursion-guard`, on `main` at `7bf0106`) on 2026-12-15; the
+patch is [`hayro-type3-recursion.patch`](hayro-type3-recursion.patch). Not
+sent upstream: waiting for the owner's go-ahead. The diagrams and charts are
+in a private report artifact; the numbers below are the same.
 
 ## What happens
 
@@ -48,14 +50,14 @@ an Apple M4:
 
 1. **pdf.js's guard.** pdf.js keeps the set of Type 3 fonts it is inside
    (`type3FontRefs`) and returns an empty error font when a lookup lands on
-   one. [`hayro-type3-recursion.diff`](hayro-type3-recursion.diff) ports this
-   to hayro-interpret 0.10.0 in about 20 lines: each Type 3 glyph carries the
-   chain of Type 3 fonts it is drawn inside and draws nothing if its own font
-   is already there. With it the hand-made file renders in 1.39 ms, the fuzzed
-   one in 1.07 ms, and page 1 of all 514 corpus files that hayro opens is
-   pixel-identical to stock hayro (at least 13 of them use Type 3 fonts). The
-   prototype identifies a font by its address in hayro's font cache; a real
-   fix should use the object reference, as pdf.js does.
+   one. [`hayro-type3-recursion.patch`](hayro-type3-recursion.patch) ports
+   this to hayro-interpret on `main`: each Type 3 glyph carries the chain of
+   Type 3 fonts it is drawn inside, by the cache key of the font's dictionary
+   (which hayro-font now exposes), and draws nothing if its own font is
+   already there. With it both files render page 1 in under 0.01 s through
+   papyr's CLI, process start included (the first, cold run took up to
+   0.59 s), and every page of the corpus,
+   up to 5 per file, is pixel-identical to hayro `main` without it.
 2. **A limit on total work per page.** The guard does not catch a chain of
    different fonts. A file with 22 distinct Type 3 fonts, each glyph drawing
    two glyphs of the next, still asks for 2^22 glyphs: patched hayro takes
@@ -85,7 +87,7 @@ ignored until hayro is fixed.
 > pdf.js avoids it by refusing a Type 3 font it is already inside
 > (`type3FontRefs`). A ~20-line port of that to hayro-interpret renders the
 > file in about 1 ms and leaves our corpus renders pixel-identical; happy to
-> send it as a pull request, keyed on object references.
+> send it as a pull request, keyed on the font dictionary.
 >
 > That guard does not cover a chain of distinct Type 3 fonts (22 chained fonts
 > take 12.5 s in hayro, 4.7 s in PDFium, and over 120 s in pdf.js), so a cap

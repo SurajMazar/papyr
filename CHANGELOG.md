@@ -28,7 +28,10 @@ Known limits:
 - **CJK text in a font the file does not embed is not drawn.** hayro
   substitutes only the standard 14 fonts; PDF.js falls back to the system's
   fonts. The text is still extracted.
-- hayro's open issues in [docs/upstream](docs/upstream/README.md),
-  including a Type 3 font hang and image decoders that size their output
-  from the image stream. The browser host's time limit and memory ceiling
-  contain both.
+- **Files compressed with Brotli do not open**, and a Type 3 font that
+  recurses through the page's resources hangs until the time limit. Both are
+  fixed on hayro branches that are not yet upstream
+  ([docs/upstream](docs/upstream/README.md)).
+- hayro's other open issues in [docs/upstream](docs/upstream/README.md),
+  including image decoders that size their output from the image stream. The
+  browser host's time limit and memory ceiling contain them.

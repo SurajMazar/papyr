@@ -41,3 +41,7 @@ body.race a { color: var(--papyr); }
   .pages { max-height: 70vh; }
 }
 .lane-facts .bad { color: var(--bad); margin-top: 2px; }
+.lane-memory { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 18px; }
+.lane-memory b { color: var(--fg); font-weight: 600; }
+.lane-memory .bad { color: var(--bad); }
+.memory-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }

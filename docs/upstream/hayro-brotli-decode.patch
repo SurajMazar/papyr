@@ -1,0 +1,182 @@
+From 1cca4a6f2318654500e325e511ef880ef5a654c7 Mon Sep 17 00:00:00 2001
+From: SurajMazar <49373020+SurajMazar@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 12:44:58 +0545
+Subject: [PATCH] hayro-syntax: Support the BrotliDecode filter
+
+Brotli is now a standard PDF filter through the PDF Association's
+specification (#1356). Decode it with brotli-decompressor (decoder only,
+already in the workspace through brotli), apply DecodeParms predictors as
+for FlateDecode, and keep what decoded before damage at the end of a
+stream. Without std the filter reads as unsupported.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Cargo.lock                        |  1 +
+ Cargo.toml                        |  1 +
+ hayro-syntax/Cargo.toml           |  3 +-
+ hayro-syntax/src/filter/brotli.rs | 55 +++++++++++++++++++++++++++++++
+ hayro-syntax/src/filter/mod.rs    |  8 +++++
+ hayro-syntax/src/object/dict.rs   |  1 +
+ 6 files changed, 68 insertions(+), 1 deletion(-)
+ create mode 100644 hayro-syntax/src/filter/brotli.rs
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 0a2dd0f..3c6c0bc 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -705,6 +705,7 @@ name = "hayro-syntax"
+ version = "0.10.0"
+ dependencies = [
+  "aes",
++ "brotli-decompressor",
+  "cbc",
+  "hayro-ccitt",
+  "hayro-jbig2",
+diff --git a/Cargo.toml b/Cargo.toml
+index f7c44c2..af0cee9 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -62,6 +62,7 @@ vello_cpu = { version = "0.4", default-features = false, features = ["std", "png
+ pic-scale = { version = "0.7.12", default-features = false }
+ fearless_simd = "1.0.0"
+ brotli = { version = "8", default-features = false, features = ["std"] }
++brotli-decompressor = { version = "5", default-features = false, features = ["std"] }
+ memchr = { version = "2.8.0", default-features = false, features = ["alloc"] }
+ 
+ [workspace.lints]
+diff --git a/hayro-syntax/Cargo.toml b/hayro-syntax/Cargo.toml
+index 1d4af0c..82bee24 100644
+--- a/hayro-syntax/Cargo.toml
++++ b/hayro-syntax/Cargo.toml
+@@ -11,7 +11,7 @@ readme = "README.md"
+ 
+ [features]
+ default = ["std", "images"]
+-std = ["hayro-ccitt?/std", "hayro-jbig2?/std", "hayro-jpeg2000?/std", "dep:rustc-hash", "zune-jpeg?/std"]
++std = ["dep:brotli-decompressor", "hayro-ccitt?/std", "hayro-jbig2?/std", "hayro-jpeg2000?/std", "dep:rustc-hash", "zune-jpeg?/std"]
+ images = ["dep:zune-jpeg", "dep:hayro-ccitt", "dep:hayro-jbig2", "dep:hayro-jpeg2000"]
+ unsafe = [
+     "std",
+@@ -27,6 +27,7 @@ unsafe = [
+ rustc-hash = { workspace = true, optional = true }
+ smallvec = { workspace = true }
+ miniz_oxide = { workspace = true }
++brotli-decompressor = { workspace = true, optional = true }
+ zlib-rs = { workspace = true, optional = true }
+ memchr = { workspace = true, optional = true }
+ 
+diff --git a/hayro-syntax/src/filter/brotli.rs b/hayro-syntax/src/filter/brotli.rs
+new file mode 100644
+index 0000000..c9b7ba5
+--- /dev/null
++++ b/hayro-syntax/src/filter/brotli.rs
+@@ -0,0 +1,55 @@
++//! The `BrotliDecode` filter.
++//!
++//! Brotli joined PDF through a specification from the PDF Association. The
++//! stream data is a plain Brotli stream (RFC 7932), and `DecodeParms` may
++//! name a predictor exactly as for `FlateDecode`.
++
++use crate::object::Dict;
++use alloc::vec::Vec;
++
++#[cfg(feature = "std")]
++pub(crate) fn decode(data: &[u8], params: &Dict<'_>) -> Option<Vec<u8>> {
++    use crate::filter::predictor;
++    use std::io::Read;
++
++    let mut decoded = Vec::new();
++    let mut reader = brotli_decompressor::Decompressor::new(data, 4096);
++    // A stream cut short or damaged at the end still yields what came before
++    // the damage, as with `FlateDecode`.
++    if reader.read_to_end(&mut decoded).is_err() && decoded.is_empty() {
++        return None;
++    }
++    predictor::apply(decoded, params)
++}
++
++/// Without `std` there is no Brotli decoder, so the stream reads as
++/// undecodable, as for any unsupported filter.
++#[cfg(not(feature = "std"))]
++pub(crate) fn decode(_: &[u8], _: &Dict<'_>) -> Option<Vec<u8>> {
++    None
++}
++
++#[cfg(all(test, feature = "std"))]
++mod tests {
++    use super::decode;
++    use crate::object::Dict;
++
++    // `printf 'hello hello hello hello' | brotli -c`
++    const HELLO: &[u8] = &[
++        0x1f, 0x16, 0x00, 0xf8, 0x8d, 0x94, 0x6e, 0xde, 0x44, 0x55, 0x86, 0x96, 0x6c, 0x20, 0x6f,
++        0x21, 0x4f, 0x1c, 0xe0, 0x38,
++    ];
++
++    #[test]
++    fn decodes_a_plain_stream() {
++        assert_eq!(
++            decode(HELLO, &Dict::empty()).as_deref(),
++            Some(&b"hello hello hello hello"[..])
++        );
++    }
++
++    #[test]
++    fn rejects_garbage() {
++        assert_eq!(decode(b"\xff\xff\xff\xff not brotli", &Dict::empty()), None);
++    }
++}
+diff --git a/hayro-syntax/src/filter/mod.rs b/hayro-syntax/src/filter/mod.rs
+index 3cea0ee..bedc1f3 100644
+--- a/hayro-syntax/src/filter/mod.rs
++++ b/hayro-syntax/src/filter/mod.rs
+@@ -1,5 +1,6 @@
+ mod ascii_85;
+ pub(crate) mod ascii_hex;
++mod brotli;
+ #[cfg(feature = "images")]
+ mod ccitt;
+ #[cfg(feature = "images")]
+@@ -30,6 +31,9 @@ pub enum Filter {
+     LzwDecode,
+     /// DEFLATE compression (zlib/gzip).
+     FlateDecode,
++    /// Brotli compression (RFC 7932), as the PDF Association's
++    /// specification adds it to PDF.
++    BrotliDecode,
+     /// Run-length encoding compression.
+     RunLengthDecode,
+     /// CCITT Group 3 or Group 4 fax compression.
+@@ -51,6 +55,7 @@ impl Filter {
+             ASCII85_DECODE | ASCII85_DECODE_ABBREVIATION => Some(Self::Ascii85Decode),
+             LZW_DECODE | LZW_DECODE_ABBREVIATION => Some(Self::LzwDecode),
+             FLATE_DECODE | FLATE_DECODE_ABBREVIATION => Some(Self::FlateDecode),
++            BROTLI_DECODE => Some(Self::BrotliDecode),
+             RUN_LENGTH_DECODE | RUN_LENGTH_DECODE_ABBREVIATION => Some(Self::RunLengthDecode),
+             CCITTFAX_DECODE | CCITTFAX_DECODE_ABBREVIATION => Some(Self::CcittFaxDecode),
+             JBIG2_DECODE => Some(Self::Jbig2Decode),
+@@ -83,6 +88,9 @@ impl Filter {
+             Self::FlateDecode => lzw_flate::flate::decode(data, params)
+                 .map(FilterResult::from_data)
+                 .ok_or(DecodeFailure::StreamDecode),
++            Self::BrotliDecode => brotli::decode(data, params)
++                .map(FilterResult::from_data)
++                .ok_or(DecodeFailure::StreamDecode),
+             #[cfg(feature = "images")]
+             Self::DctDecode => {
+                 dct::decode(data, params, image_params).ok_or(DecodeFailure::ImageDecode)
+diff --git a/hayro-syntax/src/object/dict.rs b/hayro-syntax/src/object/dict.rs
+index 982a16c..f34801c 100644
+--- a/hayro-syntax/src/object/dict.rs
++++ b/hayro-syntax/src/object/dict.rs
+@@ -608,6 +608,7 @@ pub mod keys {
+     key!(FLAGS, b"Flags");
+     key!(FLATE_DECODE, b"FlateDecode");
+     key!(FLATE_DECODE_ABBREVIATION, b"Fl");
++    key!(BROTLI_DECODE, b"BrotliDecode");
+     key!(FO, b"Fo");
+     key!(FOLDERS, b"Folders");
+     key!(FONT, b"Font");
+-- 
+2.50.1 (Apple Git-155)
+

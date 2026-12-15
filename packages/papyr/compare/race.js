@@ -19,7 +19,55 @@ pdfjs.GlobalWorkerOptions.workerSrc = `${PDFJS}build/pdf.worker.mjs`;
 const papyrVersion = (await (await fetch("../package.json")).json()).version;
 $("env").textContent = `papyr ${papyrVersion} · pdf.js ${pdfjs.version} · ${navigator.hardwareConcurrency} cores · keep this tab in front while it runs: a hidden tab is slowed down.`;
 document.querySelector('#lane-papyr [data-role="version"]').textContent = papyrVersion;
+
+// ---------------------------------------------------------------- memory
+
+// Chrome measures the memory of a page and its workers when the page is
+// cross-origin isolated, which scripts/serve.mjs arranges. It answers at its
+// next garbage collection, which can take a minute; Chrome started with
+// --enable-blink-features=ForceEagerMeasureMemory (scripts/race.mjs does
+// that) answers at once.
+const canMeasure = crossOriginIsolated && typeof performance.measureUserAgentSpecificMemory === "function";
+const quickMemory =
+  canMeasure &&
+  (await Promise.race([
+    performance.measureUserAgentSpecificMemory().then(
+      () => true,
+      () => false,
+    ),
+    new Promise((r) => setTimeout(() => r(false), 1500)),
+  ]));
+$("memory").checked = canMeasure;
+$("memory").disabled = !canMeasure;
+if (!canMeasure) $("memory-label").title = "Needs Chrome, and the page served by scripts/serve.mjs";
+$("memory-note").textContent = !canMeasure
+  ? "This browser cannot measure memory here: that needs Chrome and the page served by scripts/serve.mjs. papyr's own engine memory still shows."
+  : quickMemory
+    ? $("memory-note").textContent
+    : `${$("memory-note").textContent} Chrome answers each measurement at its next garbage collection, which can take a minute here; node packages/papyr/scripts/race.mjs opens a Chrome that answers at once.`;
 document.querySelector('#lane-pdfjs [data-role="version"]').textContent = pdfjs.version;
+
+const MB = (b) => `${(b / 1048576).toFixed(1)} MB`;
+
+/** The memory of the page itself and of each engine's worker, in bytes. */
+async function measureMemory() {
+  let timer;
+  const m = await Promise.race([
+    performance.measureUserAgentSpecificMemory(),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Chrome did not answer within 90 s")), 90000);
+    }),
+  ]).finally(() => clearTimeout(timer));
+  const out = { page: 0, papyr: 0, "pdf.js": 0 };
+  for (const e of m.breakdown) {
+    const a = e.attribution[0];
+    const url = a?.url ?? "";
+    if (a?.scope === "Window") out.page += e.bytes;
+    else if (url.endsWith("/dist/worker.js")) out.papyr += e.bytes;
+    else if (url.includes("pdf.worker")) out["pdf.js"] += e.bytes;
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- files
 
@@ -77,11 +125,15 @@ class Lane {
     this.clock = el.querySelector('[data-role="clock"]');
     this.statusEl = el.querySelector('[data-role="status"]');
     this.facts = el.querySelector('[data-role="facts"]');
+    this.memory = el.querySelector('[data-role="memory"]');
     this.pages = el.querySelector('[data-role="pages"]');
   }
 
   reset(waiting) {
     this.el.classList.remove("winner");
+    this.memory.replaceChildren();
+    this.engineMemory = 0;
+    this.openFailed = false;
     this.start = null;
     this.end = null;
     this.clock.textContent = "0 ms";
@@ -89,6 +141,30 @@ class Lane {
     this.pages.replaceChildren();
     this.pages.scrollTop = 0;
     this.status(waiting ? "Waiting for its turn" : "Starting…");
+  }
+
+  /** Shows `parts`, `[label, bytes]` pairs, and their sum; or a message. */
+  showMemory(parts, note) {
+    this.memory.replaceChildren("memory: ");
+    if (typeof parts === "string") {
+      const span = document.createElement("span");
+      span.textContent = parts;
+      if (note === "bad") span.className = "bad";
+      this.memory.append(span);
+      return;
+    }
+    for (const [i, [label, bytes]] of parts.entries()) {
+      if (i) this.memory.append(" + ");
+      const b = document.createElement("b");
+      b.textContent = MB(bytes);
+      this.memory.append(`${label} `, b);
+    }
+    if (parts.length > 1) {
+      const b = document.createElement("b");
+      b.textContent = MB(parts.reduce((a, [, v]) => a + v, 0));
+      this.memory.append(" = ", b);
+    }
+    if (note) this.memory.append(` ${note}`);
   }
 
   status(text, bad = false) {
@@ -203,6 +279,9 @@ async function runPapyr(lane, bytes, opts, isCurrent) {
       failed++;
       lane.pageFailed(n, e);
     }
+    // The engine's WebAssembly memory never shrinks, so this is also its peak.
+    lane.engineMemory = doc.engineMemoryBytes;
+    lane.showMemory([["engine", lane.engineMemory]], "(live)");
     await nextFrame();
   }
   return lane.finish({ opened, firstPage, count, failed, isCurrent });
@@ -268,6 +347,7 @@ Lane.prototype.finish = function ({ error, opened, firstPage, count, failed, isC
   this.end = performance.now();
   this.clock.textContent = ms(this.elapsed());
   if (error) {
+    this.openFailed = true;
     this.status(`Could not open the file. ${describe(error)}`, true);
     const p = document.createElement("p");
     p.className = "message";
@@ -330,18 +410,69 @@ async function race() {
   racing = true;
   hidden = document.hidden;
   requestAnimationFrame(tick);
+  const measuring = canMeasure && $("memory").checked;
+  const pageGrowth = {};
   let results;
+  let failedMeasuring = null;
+  const snap = async (lane) => {
+    lane?.status("Measuring memory…");
+    // A measurement taken while a worker is shutting down, as papyr's does
+    // after a file fails to open, can wait forever in Chrome.
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      return await measureMemory();
+    } catch (e) {
+      failedMeasuring = e;
+      return null;
+    }
+  };
+  let sharedGrowth = null;
   if (mode === "together") {
+    const before = measuring ? await snap() : null;
+    if (!isCurrent()) return;
     results = await Promise.all(order.map(run));
+    sharedGrowth = before;
   } else {
     results = [];
     for (const engine of order) {
       if (!isCurrent()) return;
+      // Measured either side of each engine's turn, the page's growth is
+      // what that engine keeps on the page: pdf.js holds its fonts and
+      // drawing commands there, papyr only the pages it was handed.
+      const before = measuring ? await snap(lanes[engine]) : null;
+      if (!isCurrent()) return;
       results.push(await run(engine));
+      if (!isCurrent()) return;
+      const status = lanes[engine].statusEl.textContent;
+      const after = before ? await snap(lanes[engine]) : null;
+      lanes[engine].statusEl.textContent = status;
+      if (before && after) pageGrowth[engine] = Math.max(0, after.page - before.page);
     }
   }
   if (!isCurrent()) return;
   racing = false;
+
+  if (measuring) {
+    for (const lane of Object.values(lanes)) if (lane.start != null) lane.showMemory("measuring… (Chrome answers at its next garbage collection)");
+    const m = await snap();
+    if (!isCurrent()) return;
+    const together = sharedGrowth && m ? Math.max(0, m.page - sharedGrowth.page) : null;
+    for (const [engine, lane] of Object.entries(lanes)) {
+      if (!m) {
+        lane.showMemory(`not measured: ${failedMeasuring?.message ?? "no answer"}`, "bad");
+        continue;
+      }
+      if (lane.openFailed) {
+        lane.showMemory("none held: the file did not open");
+        continue;
+      }
+      const parts = [];
+      if (engine === "papyr") parts.push(["engine", lane.engineMemory]);
+      parts.push(["worker", m[engine]]);
+      if (engine in pageGrowth) parts.push(["on the page", pageGrowth[engine]]);
+      lane.showMemory(parts, together != null ? `(and the page grew ${MB(together)} for both engines together; “One, then the other” splits it)` : "");
+    }
+  }
 
   const done = order.map((engine, i) => ({ engine, ...results[i] })).filter((r) => r.ok);
   if (hidden) {
